@@ -61,8 +61,8 @@ export default function StudioPage(){
  const endDrag=()=>{dragRef.current=null};
  const remove=()=>{if(!selected)return;setLayers(old=>old.filter(l=>l.id!==selected));setSelected(null)};
  const addCartItem=(payload:Record<string,any>,designId:string)=>{
-  const meta=payload.cart_meta as {product_name:string;variant_name:string;price:number;image:string};
-  const item={product_id:payload.product_id,variant_id:payload.variant_id,design_id:designId,name:meta.product_name,variant_name:meta.variant_name,unit_price:meta.price,image:meta.image,quantity:payload.quantity};
+  const meta=payload.cart_meta as {product_name:string;variant_name:string;price:number;base_price:number;price_tiers:{variant_id:string|null;min_quantity:number;max_quantity:number|null;unit_price:number}[];variant_id:string;image:string};
+  const item={product_id:payload.product_id,variant_id:payload.variant_id,design_id:designId,name:meta.product_name,variant_name:meta.variant_name,unit_price:meta.price,base_price:meta.base_price,price_tiers:meta.price_tiers,cart_variant_id:meta.variant_id,image:meta.image,quantity:payload.quantity};
   const old=JSON.parse(window.localStorage.getItem("gmm-cart")||"[]") as typeof item[];
   window.localStorage.setItem("gmm-cart",JSON.stringify([...old,item]));
   window.location.assign("/cart");
