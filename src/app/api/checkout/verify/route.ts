@@ -20,8 +20,8 @@ export async function POST(request:NextRequest){
   const paymentResponse=await fetch("https://api.razorpay.com/v1/payments/"+encodeURIComponent(paymentId),{headers:{Authorization:razorpayAuthHeader(keyId,keySecret)},cache:"no-store"});
   const payment=await paymentResponse.json() as {id?:string;order_id?:string;status?:string;amount?:number;error?:{description?:string}};
   if(!paymentResponse.ok||payment.order_id!==orderId||payment.status!=="captured"||payment.amount!==order.total_paise)return NextResponse.json({error:"Payment is not captured or the paid amount does not match the order. Please contact support."},{status:409});
-  const {error:updateError}=await db.from("orders").update({payment_status:"paid",status:"confirmed",payment_reference:paymentId}).eq("id",order.id);
-  if(updateError)return NextResponse.json({error:"Payment was verified but the order update needs support review."},{status:500});
-  return NextResponse.json({verified:true,order_id:order.id});
+  const {data:confirmedId,error:updateError}=await db.rpc("confirm_order_payment",{p_payment_order_id:orderId,p_payment_id:paymentId,p_amount_paise:payment.amount});
+  if(updateError||!confirmedId)return NextResponse.json({error:"Payment was verified but inventory confirmation needs support review. Do not pay again."},{status:500});
+  return NextResponse.json({verified:true,order_id:confirmedId});
  }catch(error){console.error("checkout_verify_failed",error);return NextResponse.json({error:"Unable to verify payment."},{status:500})}
 }
