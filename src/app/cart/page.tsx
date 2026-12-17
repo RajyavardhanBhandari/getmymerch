@@ -10,6 +10,7 @@ declare global{interface Window{Razorpay?:new(options:Record<string,unknown>)=>{
 export default function CartPage(){
  const router=useRouter();const[items,setItems]=useState<CartItem[]>([]),[loaded,setLoaded]=useState(false),[scriptReady,setScriptReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  const[name,setName]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState(""),[address,setAddress]=useState(""),[city,setCity]=useState(""),[state,setState]=useState(""),[pin,setPin]=useState(""),[note,setNote]=useState("");
+ const [pricing,setPricing]=useState({flat_shipping_paise:0,free_shipping_threshold_paise:0,gst_percent:0,prices_include_tax:false,currency:"INR"});
  useEffect(()=>{try{const stored=JSON.parse(localStorage.getItem("gmm-cart")||"[]");if(Array.isArray(stored))setItems(stored)}catch{setItems([])}setLoaded(true)},[]);
  useEffect(()=>{localStorage.setItem("gmm-cart",JSON.stringify(items))},[items]);
  useEffect(()=>{let alive=true;fetch("/api/checkout/config",{cache:"no-store"}).then(async r=>r.json()).then(d=>{if(alive&&d?.pricing)setPricing(p=>({...p,...d.pricing}))}).catch(()=>{});return()=>{alive=false}},[]);
