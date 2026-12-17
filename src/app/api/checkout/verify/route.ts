@@ -14,12 +14,12 @@ export async function POST(request:NextRequest){
   const keyId=process.env.RAZORPAY_KEY_ID,keySecret=process.env.RAZORPAY_KEY_SECRET;
   if(!orderId||!paymentId||!signature||!keyId||!keySecret)return NextResponse.json({error:"Payment verification details are incomplete."},{status:400});
   if(!verifyHmac(orderId+"|"+paymentId,signature,keySecret))return NextResponse.json({error:"Payment signature is invalid."},{status:400});
-  const db=createAdminClient();const {data:order,error}=await db.from("orders").select("id,user_id,payment_order_id,payment_status").eq("payment_order_id",orderId).eq("user_id",claims.sub).maybeSingle();
+  const db=createAdminClient();const {data:order,error}=await db.from("orders").select("id,user_id,payment_order_id,payment_status,total_paise").eq("payment_order_id",orderId).eq("user_id",claims.sub).maybeSingle();
   if(error||!order)return NextResponse.json({error:"Order was not found for this account."},{status:404});
   if(order.payment_status==="paid")return NextResponse.json({verified:true,order_id:order.id});
   const paymentResponse=await fetch("https://api.razorpay.com/v1/payments/"+encodeURIComponent(paymentId),{headers:{Authorization:razorpayAuthHeader(keyId,keySecret)},cache:"no-store"});
   const payment=await paymentResponse.json() as {id?:string;order_id?:string;status?:string;amount?:number;error?:{description?:string}};
-  if(!paymentResponse.ok||payment.order_id!==orderId||payment.status!=="captured")return NextResponse.json({error:"Payment is not captured yet. Please refresh your order status."},{status:409});
+  if(!paymentResponse.ok||payment.order_id!==orderId||payment.status!=="captured"||payment.amount!==order.total_paise)return NextResponse.json({error:"Payment is not captured or the paid amount does not match the order. Please contact support."},{status:409});
   const {error:updateError}=await db.from("orders").update({payment_status:"paid",status:"confirmed",payment_reference:paymentId}).eq("id",order.id);
   if(updateError)return NextResponse.json({error:"Payment was verified but the order update needs support review."},{status:500});
   return NextResponse.json({verified:true,order_id:order.id});
