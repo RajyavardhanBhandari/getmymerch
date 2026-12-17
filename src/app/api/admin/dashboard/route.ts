@@ -6,7 +6,7 @@ export async function GET(){
  if(!authorized)return NextResponse.json({error:"Administrator access required."},{status:403});
  try{
   const [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult,settingsResult]=await Promise.all([
-   supabase.from("orders").select("id,order_number,user_id,customer_name,customer_email,customer_phone,status,payment_status,total_paise,placed_at,order_items(id,product_name,variant_label,quantity,unit_price_paise,line_total_paise)").order("placed_at",{ascending:false}).limit(100),
+   supabase.from("orders").select("id,order_number,user_id,customer_name,customer_email,customer_phone,status,payment_status,total_paise,carrier_name,tracking_number,tracking_url,shipped_at,delivered_at,placed_at,order_items(id,product_name,variant_label,quantity,unit_price_paise,line_total_paise)").order("placed_at",{ascending:false}).limit(100),
    supabase.from("products").select("id,name,slug,description,category,base_price_paise,sku,status,featured,images,product_variants(id,name,sku,size,color,price_delta_paise,stock_on_hand,stock_reserved,is_active),product_price_tiers(id,variant_id,min_quantity,max_quantity,unit_price_paise,label)").order("created_at",{ascending:false}).limit(200),
    supabase.from("quote_requests").select("id,company_name,contact_name,email,phone,request_type,quantity_estimate,target_delivery_date,status,quoted_amount_paise,created_at").order("created_at",{ascending:false}).limit(100),
    supabase.from("design_reviews").select("id,design_id,user_id,status,customer_comment,reviewer_comment,created_at,designs(id,title,product_id,artwork_path,print_ready,products(name))").order("created_at",{ascending:false}).limit(100),
