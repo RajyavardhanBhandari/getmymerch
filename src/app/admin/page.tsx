@@ -6,7 +6,7 @@ type Tier={id?:string;variant_id:string|null;min_quantity:number;max_quantity:nu
 type Dashboard={metrics:{gross_sales_paise:number;paid_orders:number;total_orders:number;customers:number;active_products:number;low_stock_variants:number;pending_quotes:number;pending_design_reviews:number};settings?:{flat_shipping_paise:number;free_shipping_threshold_paise:number;gst_percent:number;prices_include_tax:boolean;currency?:string};orders:any[];products:any[];quotes:any[];designReviews:any[];productionJobs:any[];customers:any[]};
 type Tab="Overview"|"Orders"|"Products & pricing"|"Inventory"|"Customers"|"Quotes"|"Artwork approvals"|"Production"|"Settings";
 const money=(v:number)=>"₹"+(Number(v||0)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
-const orderStates=["pending","confirmed","processing","shipped","delivered","cancelled","refunded"];
+const orderStates=["pending","confirmed","processing","shipped","delivered","cancelled"];
 const jobStates=["artwork_review","awaiting_approval","queued","printing","quality_check","packing","shipped","completed","on_hold","failed"];
 const tierToInput=(tier:any):Tier=>({id:tier.id,variant_id:tier.variant_id||null,min_quantity:Number(tier.min_quantity),max_quantity:tier.max_quantity===null?null:Number(tier.max_quantity),unit_price:Number(tier.unit_price_paise)/100,label:tier.label||""});
 export default function AdminPage(){
