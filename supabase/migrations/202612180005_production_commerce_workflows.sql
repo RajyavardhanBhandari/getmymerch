@@ -174,20 +174,36 @@ create table if not exists public.brand_assets (
 alter table public.company_workspaces enable row level security;
 alter table public.workspace_members enable row level security;
 alter table public.brand_assets enable row level security;
+create or replace function private.is_workspace_member(p_workspace_id uuid,p_user_id uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists(select 1 from public.workspace_members m where m.workspace_id=p_workspace_id and m.user_id=p_user_id); $$;
+create or replace function private.is_workspace_owner(p_workspace_id uuid,p_user_id uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists(select 1 from public.company_workspaces w where w.id=p_workspace_id and w.owner_id=p_user_id); $$;
+create or replace function private.can_manage_workspace(p_workspace_id uuid,p_user_id uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select private.is_workspace_owner(p_workspace_id,p_user_id) or exists(select 1 from public.workspace_members m where m.workspace_id=p_workspace_id and m.user_id=p_user_id and m.role in ('owner','admin')); $$;
+revoke all on function private.is_workspace_member(uuid,uuid) from public;
+revoke all on function private.is_workspace_owner(uuid,uuid) from public;
+revoke all on function private.can_manage_workspace(uuid,uuid) from public;
+grant execute on function private.is_workspace_member(uuid,uuid) to authenticated;
+grant execute on function private.is_workspace_owner(uuid,uuid) to authenticated;
+grant execute on function private.can_manage_workspace(uuid,uuid) to authenticated;
+
 drop policy if exists "workspace members read workspace" on public.company_workspaces;
-create policy "workspace members read workspace" on public.company_workspaces for select to authenticated using (owner_id = auth.uid() or exists(select 1 from public.workspace_members m where m.workspace_id = id and m.user_id = auth.uid()));
+create policy "workspace members read workspace" on public.company_workspaces for select to authenticated using (owner_id = auth.uid() or private.is_workspace_member(id,auth.uid()) or private.is_admin());
 drop policy if exists "customers create workspace" on public.company_workspaces;
 create policy "customers create workspace" on public.company_workspaces for insert to authenticated with check (owner_id = auth.uid());
 drop policy if exists "workspace owners update workspace" on public.company_workspaces;
-create policy "workspace owners update workspace" on public.company_workspaces for update to authenticated using (owner_id = auth.uid() or private.is_admin()) with check (owner_id = auth.uid() or private.is_admin());
+create policy "workspace owners update workspace" on public.company_workspaces for update to authenticated using (private.can_manage_workspace(id,auth.uid()) or private.is_admin()) with check (private.can_manage_workspace(id,auth.uid()) or private.is_admin());
 drop policy if exists "workspace members read membership" on public.workspace_members;
-create policy "workspace members read membership" on public.workspace_members for select to authenticated using (user_id = auth.uid() or exists(select 1 from public.company_workspaces w where w.id = workspace_id and w.owner_id = auth.uid()) or private.is_admin());
+create policy "workspace members read membership" on public.workspace_members for select to authenticated using (user_id = auth.uid() or private.is_workspace_owner(workspace_id,auth.uid()) or private.is_admin());
 drop policy if exists "workspace owners manage membership" on public.workspace_members;
-create policy "workspace owners manage membership" on public.workspace_members for all to authenticated using (exists(select 1 from public.company_workspaces w where w.id = workspace_id and w.owner_id = auth.uid()) or private.is_admin()) with check (exists(select 1 from public.company_workspaces w where w.id = workspace_id and w.owner_id = auth.uid()) or private.is_admin());
+create policy "workspace owners manage membership" on public.workspace_members for all to authenticated using (private.can_manage_workspace(workspace_id,auth.uid()) or private.is_admin()) with check (private.can_manage_workspace(workspace_id,auth.uid()) or private.is_admin());
 drop policy if exists "workspace members read brand assets" on public.brand_assets;
-create policy "workspace members read brand assets" on public.brand_assets for select to authenticated using (exists(select 1 from public.workspace_members m where m.workspace_id = workspace_id and m.user_id = auth.uid()) or exists(select 1 from public.company_workspaces w where w.id = workspace_id and w.owner_id = auth.uid()) or private.is_admin());
+create policy "workspace members read brand assets" on public.brand_assets for select to authenticated using (private.is_workspace_member(workspace_id,auth.uid()) or private.is_workspace_owner(workspace_id,auth.uid()) or private.is_admin());
 drop policy if exists "workspace admins manage brand assets" on public.brand_assets;
-create policy "workspace admins manage brand assets" on public.brand_assets for all to authenticated using (exists(select 1 from public.workspace_members m where m.workspace_id = workspace_id and m.user_id = auth.uid() and m.role in ('owner','admin')) or exists(select 1 from public.company_workspaces w where w.id = workspace_id and w.owner_id = auth.uid()) or private.is_admin()) with check (exists(select 1 from public.workspace_members m where m.workspace_id = workspace_id and m.user_id = auth.uid() and m.role in ('owner','admin')) or exists(select 1 from public.company_workspaces w where w.id = workspace_id and w.owner_id = auth.uid()) or private.is_admin());
+create policy "workspace admins manage brand assets" on public.brand_assets for all to authenticated using (private.can_manage_workspace(workspace_id,auth.uid()) or private.is_admin()) with check (private.can_manage_workspace(workspace_id,auth.uid()) or private.is_admin());
 
 create table if not exists public.team_size_collections (
   id uuid primary key default gen_random_uuid(),
@@ -290,6 +306,7 @@ declare
   v_stock integer;
   v_reserved integer;
   v_product_name text;
+  v_product_status text;
   v_sku text;
   v_variant_name text;
   v_subtotal integer := 0;
@@ -299,7 +316,7 @@ begin
   if p_user_id is null or p_payment_order_id is null or length(p_payment_order_id) > 120 then
     raise exception 'Invalid order identity.' using errcode = '22023';
   end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
     raise exception 'Cart must contain between 1 and 30 lines.' using errcode = '22023';
   end if;
   if length(trim(coalesce(p_customer_name,''))) < 2 or position('@' in coalesce(p_customer_email,'')) < 2 then
@@ -326,7 +343,7 @@ begin
     end if;
 
     select p.name,p.sku,p.base_price_paise,p.status,v.name,v.price_delta_paise,v.stock_on_hand,v.stock_reserved
-      into v_product_name,v_sku,v_base_price,v_product_name /* overwritten below */,v_variant_name,v_delta,v_stock,v_reserved
+      into v_product_name,v_sku,v_base_price,v_product_status,v_variant_name,v_delta,v_stock,v_reserved
       from public.products p join public.product_variants v on v.product_id=p.id
       where p.id=v_product_id and v.id=v_variant_id and p.status='active' and v.is_active
       for update of v;
