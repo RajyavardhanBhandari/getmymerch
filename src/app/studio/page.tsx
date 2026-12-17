@@ -15,7 +15,11 @@ export default function StudioPage(){
  const stageRef=useRef<HTMLDivElement>(null),fileRef=useRef<HTMLInputElement>(null),dragRef=useRef<{id:string;startX:number;startY:number;originX:number;originY:number}|null>(null);
  const active=layers.find(l=>l.id===selected)??null;
  const currentProduct=catalog.find(p=>p.id===productId);
- const currentVariant=currentProduct?.variants.find(v=>v.id===variantId);\n const applicableTier=currentProduct?.price_tiers.filter(t=>t.min_quantity<=quantity&&(t.max_quantity===null||t.max_quantity>=quantity)).filter(t=>t.variant_id===variantId||t.variant_id===null).sort((a,b)=>Number(b.variant_id!==null)-Number(a.variant_id!==null)||b.min_quantity-a.min_quantity)[0];\n const estimatedUnitPrice=currentProduct?(applicableTier?.unit_price??(currentProduct.price+(currentVariant?.price_delta||0))):0;\n const estimatedTotal=estimatedUnitPrice*quantity;\n const tierSavings=currentProduct?Math.max(0,currentProduct.price+(currentVariant?.price_delta||0)-estimatedUnitPrice):0;
+ const currentVariant=currentProduct?.variants.find(v=>v.id===variantId);
+ const applicableTier=currentProduct?.price_tiers.filter(t=>t.min_quantity<=quantity&&(t.max_quantity===null||t.max_quantity>=quantity)).filter(t=>t.variant_id===variantId||t.variant_id===null).sort((a,b)=>Number(b.variant_id!==null)-Number(a.variant_id!==null)||b.min_quantity-a.min_quantity)[0];
+ const estimatedUnitPrice=currentProduct?(applicableTier?.unit_price??(currentProduct.price+(currentVariant?.price_delta||0))):0;
+ const estimatedTotal=estimatedUnitPrice*quantity;
+ const tierSavings=currentProduct?Math.max(0,currentProduct.price+(currentVariant?.price_delta||0)-estimatedUnitPrice):0;
  useEffect(()=>{let alive=true;const requested=new URLSearchParams(window.location.search).get("product");fetch("/api/catalog",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(!alive||!data?.products)return;const items:StudioProduct[]=data.products;setCatalog(items);const found=items.find(p=>p.id===requested)||items[0];if(found){setProductId(found.id);const n=found.name.toLowerCase();setProduct(n.includes("hoodie")||n.includes("sweatshirt")?"hoodie":n.includes("polo")?"polo":n.includes("tote")||n.includes("bag")?"tote":n.includes("mug")?"mug":"tee")}}).catch(()=>{});return()=>{alive=false}},[]);
  useEffect(()=>{if(!currentProduct)return;setVariantId(currentProduct.variants.find(v=>v.stock>0)?.id||currentProduct.variants[0]?.id||"")},[productId,catalog]);
  const tell=(s:string)=>{setMessage(s);window.setTimeout(()=>setMessage(""),2400)};
