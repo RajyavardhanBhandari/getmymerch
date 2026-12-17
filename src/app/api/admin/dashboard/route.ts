@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/auth/require-admin";
+export const dynamic="force-dynamic";
+export async function GET(){
+ const {supabase,authorized}=await requireAdmin();
+ if(!authorized)return NextResponse.json({error:"Administrator access required."},{status:403});
+ try{
+  const [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult]=await Promise.all([
+   supabase.from("orders").select("id,order_number,user_id,customer_name,customer_email,customer_phone,status,payment_status,total_paise,placed_at,order_items(id,product_name,variant_label,quantity,unit_price_paise,line_total_paise)").order("placed_at",{ascending:false}).limit(100),
+   supabase.from("products").select("id,name,slug,description,category,base_price_paise,sku,status,featured,images,product_variants(id,name,sku,size,color,price_delta_paise,stock_on_hand,stock_reserved,is_active)").order("created_at",{ascending:false}).limit(200),
+   supabase.from("quote_requests").select("id,company_name,contact_name,email,phone,request_type,quantity_estimate,target_delivery_date,status,quoted_amount_paise,created_at").order("created_at",{ascending:false}).limit(100),
+   supabase.from("design_reviews").select("id,design_id,user_id,status,customer_comment,reviewer_comment,created_at,designs(id,title,product_id,artwork_path,print_ready,products(name))").order("created_at",{ascending:false}).limit(100),
+   supabase.from("production_jobs").select("id,job_number,order_id,status,target_dispatch_at,production_notes,created_at,orders(order_number,customer_name,customer_email)").order("created_at",{ascending:false}).limit(100),
+   supabase.from("profiles").select("id,email,full_name,created_at").order("created_at",{ascending:false}).limit(500)
+  ]);
+  for(const result of [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult])if(result.error)throw result.error;
+  const orders=ordersResult.data||[],products=productsResult.data||[];
+  const paidOrders=orders.filter(o=>o.payment_status==="paid");
+  const revenue=paidOrders.reduce((sum,o)=>sum+Number(o.total_paise||0),0);
+  const variants=products.flatMap(p=>p.product_variants||[]);
+  return NextResponse.json({
+   metrics:{gross_sales_paise:revenue,paid_orders:paidOrders.length,total_orders:orders.length,customers:(customersResult.data||[]).length,active_products:products.filter(p=>p.status==="active").length,low_stock_variants:variants.filter(v=>Number(v.stock_on_hand)-Number(v.stock_reserved)<10).length,pending_quotes:(quotesResult.data||[]).filter(q=>q.status==="submitted"||q.status==="reviewing").length,pending_design_reviews:(designsResult.data||[]).filter(d=>d.status==="pending").length},
+   orders,products,quotes:quotesResult.data||[],designReviews:designsResult.data||[],productionJobs:jobsResult.data||[],customers:customersResult.data||[]
+  });
+ }catch(error){console.error("admin_dashboard_failed",error);return NextResponse.json({error:"Unable to load admin data. Confirm that the latest database migrations have been applied."},{status:503})}
+}
