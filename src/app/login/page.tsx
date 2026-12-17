@@ -15,7 +15,7 @@ export default function LoginPage(){
   if(mode==="signin"){
    const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;router.replace(safeNext);router.refresh();
   }else{
-   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+"/auth/callback?next=/account"}});if(error)throw error;
+   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+"/auth/callback?next="+encodeURIComponent(safeNext)}});if(error)throw error;
    if(data.session){router.replace(safeNext);router.refresh()}else setMessage("Account created. Check your inbox for the confirmation link, then sign in.");
   }
  }catch(err){setMessage(err instanceof Error?err.message:"Unable to complete sign in.")}finally{setBusy(false)}}
