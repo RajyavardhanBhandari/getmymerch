@@ -10,7 +10,7 @@ export async function POST(request:NextRequest){
   const auth=await createClient();const {data:claimsData}=await auth.auth.getClaims();const claims=claimsData?.claims as {sub?:string;email?:string}|undefined;
   if(!claims?.sub)return NextResponse.json({error:"Sign in before checkout."},{status:401});
   const body:unknown=await request.json();if(!isRecord(body))return NextResponse.json({error:"Invalid checkout payload."},{status:400});
-  const {customer_name,customer_email,customer_phone,shipping_address,items,customer_note}=body;
+  const {customer_name,customer_email,customer_phone,shipping_address,items,customer_note}=body;\n  const discountCode=typeof body.discount_code==="string"?body.discount_code.trim().toUpperCase():null;
   if(typeof customer_name!=="string"||customer_name.trim().length<2)return NextResponse.json({error:"Enter the recipient's name."},{status:400});
   const email=typeof customer_email==="string"?customer_email:claims.email;
   if(typeof email!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid email address."},{status:400});
@@ -55,9 +55,16 @@ export async function POST(request:NextRequest){
   const freeThreshold=Math.max(0,Math.round(Number(pricing.free_shipping_threshold_paise??0)||0));
   const gstPercent=Math.max(0,Math.min(28,Number(pricing.gst_percent??0)||0));
   const pricesIncludeTax=pricing.prices_include_tax===true;
-  const shipping=freeThreshold>0&&subtotal>=freeThreshold?0:flatShipping;
-  const tax=gstPercent>0?Math.round(pricesIncludeTax?subtotal-(subtotal/(1+gstPercent/100)):subtotal*gstPercent/100):0;
-  const total=subtotal+shipping+(pricesIncludeTax?0:tax);
+  let discount=0;
+  if(discountCode){
+   const {data:preview,error:discountError}=await db.rpc("preview_discount_code",{p_code:discountCode,p_subtotal_paise:subtotal});
+   if(discountError||!preview)return NextResponse.json({error:discountError?.message||"Discount code could not be applied."},{status:400});
+   discount=Math.max(0,Math.min(subtotal,Number(preview.discount_paise)||0));
+  }
+  const discountedSubtotal=subtotal-discount;
+  const shipping=freeThreshold>0&&discountedSubtotal>=freeThreshold?0:flatShipping;
+  const tax=gstPercent>0?Math.round(pricesIncludeTax?discountedSubtotal-(discountedSubtotal/(1+gstPercent/100)):discountedSubtotal*gstPercent/100):0;
+  const total=discountedSubtotal+shipping+(pricesIncludeTax?0:tax);
   if(!Number.isSafeInteger(total)||total<100||total>2000000000)return NextResponse.json({error:"The order total is outside supported payment limits."},{status:400});
   const rpResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":razorpayAuthHeader(keyId,keySecret),"Content-Type":"application/json"},body:JSON.stringify({amount:total,currency:"INR",receipt:"GMM-"+Date.now(),notes:{customer_id:claims.sub}}),cache:"no-store"});
   const rpData=await rpResponse.json() as {id?:string;error?:{description?:string}};
@@ -66,7 +73,7 @@ export async function POST(request:NextRequest){
    p_user_id:claims.sub,p_customer_name:customer_name.trim(),p_customer_email:email,
    p_customer_phone:typeof customer_phone==="string"?customer_phone:null,
    p_shipping_address:shipping_address,p_customer_note:typeof customer_note==="string"?customer_note.slice(0,1000):null,
-   p_payment_order_id:rpData.id,p_items:parsed
+   p_payment_order_id:rpData.id,p_items:parsed,p_discount_code:discountCode
   });
   if(orderError||!order){
    console.error("atomic_order_reservation_failed",orderError);
