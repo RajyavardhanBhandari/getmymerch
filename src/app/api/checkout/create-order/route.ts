@@ -32,7 +32,15 @@ export async function POST(request:NextRequest){
    if(Number(variant.stock_on_hand)-Number(variant.stock_reserved)<item.quantity)return NextResponse.json({error:"Not enough available stock for "+product.name+" ("+variant.name+")."},{status:409});
    const {data:design,error:designError}=await db.from("designs").select("id,product_id,user_id").eq("id",item.design_id).eq("user_id",claims.sub).maybeSingle();
    if(designError||!design||design.product_id!==product.id)return NextResponse.json({error:"A saved design could not be verified."},{status:409});
-   const line=(Number(product.base_price_paise)+Number(variant.price_delta_paise))*item.quantity;
+   const [productTiers,variantTiers]=await Promise.all([
+    db.from("product_price_tiers").select("min_quantity,max_quantity,unit_price_paise").eq("product_id",product.id).is("variant_id",null).eq("is_active",true).lte("min_quantity",item.quantity).order("min_quantity",{ascending:false}).limit(20),
+    db.from("product_price_tiers").select("min_quantity,max_quantity,unit_price_paise").eq("product_id",product.id).eq("variant_id",variant.id).eq("is_active",true).lte("min_quantity",item.quantity).order("min_quantity",{ascending:false}).limit(20)
+   ]);
+   if(productTiers.error||variantTiers.error)throw productTiers.error||variantTiers.error;
+   const valid=(tier:{min_quantity:number;max_quantity:number|null;unit_price_paise:number}|undefined)=>tier&& (tier.max_quantity===null||tier.max_quantity>=item.quantity);
+   const selectedTier=(variantTiers.data||[]).find(valid)||(productTiers.data||[]).find(valid);
+   const unitPrice=selectedTier?Number(selectedTier.unit_price_paise):Number(product.base_price_paise)+Number(variant.price_delta_paise);
+   const line=unitPrice*item.quantity;
    if(!Number.isSafeInteger(line)||line<=0||subtotal+line>2000000000)return NextResponse.json({error:"Invalid order pricing."},{status:400});
    subtotal+=line;
   }
@@ -52,6 +60,10 @@ export async function POST(request:NextRequest){
    const message=orderError?.message||"Unable to reserve inventory for this order.";
    const status=message.toLowerCase().includes("stock")||message.toLowerCase().includes("available")?409:500;
    return NextResponse.json({error:status===409?"Some selected items are no longer available. Refresh your cart and try again.":"Unable to reserve your order. Please contact support before retrying."},{status});
+  }
+  if(Number(order.total_paise)!==subtotal){
+   await db.rpc("release_order_inventory",{p_payment_order_id:rpData.id,p_new_payment_status:"failed"});
+   return NextResponse.json({error:"Pricing changed while your order was being prepared. Please review the updated total and try again."},{status:409});
   }
   return NextResponse.json({order_id:order.id,order_number:order.order_number,razorpay_order_id:rpData.id,amount:order.total_paise,currency:"INR",key_id:keyId,customer:{name:customer_name,email,contact:customer_phone||""}});
  }catch(error){console.error("checkout_create_order_failed",error);return NextResponse.json({error:"Checkout could not be completed. Please try again."},{status:500})}
