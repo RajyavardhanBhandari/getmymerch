@@ -15,30 +15,39 @@ export default function StudioPage(){
  const active=layers.find(l=>l.id===selected)??null;
  const tell=(s:string)=>{setMessage(s);window.setTimeout(()=>setMessage(""),2400)};
  const update=(id:string,patch:Partial<DesignLayer>)=>setLayers(old=>old.map(l=>l.id===id?{...l,...patch}:l));
- const processUpload=useCallback((file?:File)=>{
+ const processUpload=useCallback(async(file?:File)=>{
   if(!file)return;
-  const allowed=["image/png","image/jpeg","image/webp","image/svg+xml"];
-  if(!allowed.includes(file.type)){tell("Upload PNG, JPG, WEBP or SVG. Convert PDF artwork to PNG/SVG first.");return}
+  const allowed=["image/png","image/jpeg","image/webp","image/svg+xml","application/pdf"];
+  if(!allowed.includes(file.type)){tell("Upload PNG, JPG, WEBP, SVG or PDF artwork.");return}
   if(file.size>10*1024*1024){tell("Artwork must be under 10 MB.");return}
-  const reader=new FileReader();
-  reader.onload=()=>{
-   const raw=String(reader.result);const image=new Image();
-   image.onload=()=>{
-    let src=raw;
-    if(removeBg && file.type!=="image/svg+xml"){
-     try{
-      const canvas=document.createElement("canvas");canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
-      const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Canvas unavailable");
-      ctx.drawImage(image,0,0);const im=ctx.getImageData(0,0,canvas.width,canvas.height);const d=im.data;const tol=threshold*2.5;
-      for(let i=0;i<d.length;i+=4){const mx=Math.min(d[i],d[i+1],d[i+2]),mn=Math.max(d[i],d[i+1],d[i+2]);if(mx>255-threshold && (mx-mn)<tol){const dist=255-mx;d[i+3]=Math.min(d[i+3],Math.round((dist/threshold)*255));}}
-      ctx.putImageData(im,0,0);src=canvas.toDataURL("image/png");
-     }catch{tell("Could not remove the background. Original artwork was kept.");}
-    }
-    const layer:DesignLayer={id:uid(),type:"image",name:file.name.replace(/\.[^.]+$/,"").slice(0,28)||"Logo",x:50,y:45,width:40,rotation:0,opacity:100,visible:true,locked:false,src,crop:false};
-    setLayers(old=>[...old,layer]);setSelected(layer.id);setTab("layers");tell("Artwork added to your design.");
-   };
-   image.onerror=()=>tell("This image could not be opened.");image.src=raw;
-  };reader.onerror=()=>tell("Could not read that file.");reader.readAsDataURL(file);
+  try{
+   let raw:string;
+   if(file.type==="application/pdf"){
+    const pdfjs=await import("pdfjs-dist");
+    pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdfjs-dist/build/pdf.worker.min.mjs",import.meta.url).toString();
+    const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+    const page=await pdf.getPage(1);const initial=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:Math.min(3,2200/initial.width)});
+    const canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas unavailable");
+    await page.render({canvas,canvasContext:ctx,viewport}).promise;raw=canvas.toDataURL("image/png");
+   }else{
+    raw=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("File read failed"));reader.readAsDataURL(file)});
+   }
+   const image=await new Promise<HTMLImageElement>((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Image decode failed"));img.src=raw});
+   let src=raw;
+   if(removeBg&&file.type!=="image/svg+xml"){
+    try{
+     const canvas=document.createElement("canvas");canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+     const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Canvas unavailable");
+     ctx.drawImage(image,0,0);const im=ctx.getImageData(0,0,canvas.width,canvas.height);const d=im.data;const tol=threshold*2.5;
+     for(let i=0;i<d.length;i+=4){const mx=Math.min(d[i],d[i+1],d[i+2]),mn=Math.max(d[i],d[i+1],d[i+2]);if(mx>255-threshold&&(mx-mn)<tol){const dist=255-mx;d[i+3]=Math.min(d[i+3],Math.round((dist/threshold)*255));}}
+     ctx.putImageData(im,0,0);src=canvas.toDataURL("image/png");
+    }catch{tell("Could not remove the background. Original artwork was kept.");}
+   }
+   const layer:DesignLayer={id:uid(),type:"image",name:file.name.replace(/\\.[^.]+$/,"").slice(0,28)||"Logo",x:50,y:45,width:40,rotation:0,opacity:100,visible:true,locked:false,src,crop:false};
+   setLayers(old=>[...old,layer]);setSelected(layer.id);setTab("layers");tell(file.type==="application/pdf"?"First PDF page added as an editable image layer.":"Artwork added to your design.");
+  }catch(error){console.error("artwork_upload_failed",error);tell("Could not read that artwork. Please try another file.");}
  },[removeBg,threshold]);
  const addText=(preset="Your brand")=>{const layer:DesignLayer={id:uid(),type:"text",name:"Text · "+preset.slice(0,16),text:preset,x:50,y:52,width:58,rotation:0,opacity:100,visible:true,locked:false,fontSize:32,fontFamily:"Arial",color:"#20251f",bold:true};setLayers(old=>[...old,layer]);setSelected(layer.id);setTab("layers")};
  const addShape=(shape:string)=>{const layer:DesignLayer={id:uid(),type:"shape",name:"Shape · "+shape,x:50,y:48,width:20,rotation:0,opacity:100,visible:true,locked:false,color:"#d9a94f",shape};setLayers(old=>[...old,layer]);setSelected(layer.id);setTab("layers")};
@@ -62,7 +71,7 @@ export default function StudioPage(){
   <header className="studioTop"><Link href="/" className="studioBack">← <span>Back to store</span></Link><div className="studioBrand"><span className="studioBrandMark">gm✳</span> Design Studio <span className="studioVersion">BETA</span></div><div className="studioTopActions"><button className="studioUndo" onClick={()=>{setLayers([]);setSelected(null)}}>Reset design</button><button className="studioExport" onClick={exportSvg} disabled={!layers.length}><ArrowDownToLine size={15}/> Export artwork</button></div></header>
   <div className="studioBody">
    <aside className="studioTools"><div className="studioToolTabs"><button className={tab==="upload"?"on":""} onClick={()=>setTab("upload")}><ImagePlus/>Upload</button><button className={tab==="text"?"on":""} onClick={()=>setTab("text")}><Type/>Text</button><button className={tab==="elements"?"on":""} onClick={()=>setTab("elements")}><Shapes/>Elements</button><button className={tab==="layers"?"on":""} onClick={()=>setTab("layers")}><Layers/>Layers</button></div>
-    {tab==="upload"&&<div className="toolPanel"><div className="toolTitle">Add your artwork</div><p>Upload your logo, artwork or graphic. Transparent PNG and SVG files work best.</p><button className="dropUpload" onClick={()=>fileRef.current?.click()}><Upload size={22}/><b>Click to upload</b><span>PNG · JPG · WEBP · SVG</span><small>Maximum file size: 10 MB</small></button><input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={e=>processUpload(e.target.files?.[0])}/><div className="toolDivider"/><label className="checkLine"><input type="checkbox" checked={removeBg} onChange={e=>setRemoveBg(e.target.checked)}/> Automatically remove near-white background</label>{removeBg&&<label className="rangeLine">Removal strength <b>{threshold}</b><input type="range" min="8" max="90" value={threshold} onChange={e=>setThreshold(Number(e.target.value))}/></label>}<div className="infoNote"><Sparkles size={15}/><span>Background removal is a local colour-threshold tool. It works best on plain white backgrounds; detailed cutouts may need professional cleanup.</span></div><div className="supportedTypes"><b>Accepted artwork</b><span>PNG, JPG, WEBP, SVG</span><span>PDF should be converted to SVG or PNG for editing in this version.</span></div></div>}
+    {tab==="upload"&&<div className="toolPanel"><div className="toolTitle">Add your artwork</div><p>Upload your logo, artwork or graphic. Transparent PNG and SVG files work best.</p><button className="dropUpload" onClick={()=>fileRef.current?.click()}><Upload size={22}/><b>Click to upload</b><span>PNG · JPG · WEBP · SVG · PDF</span><small>Maximum file size: 10 MB</small></button><input ref={fileRef} type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" hidden onChange={e=>processUpload(e.target.files?.[0])}/><div className="toolDivider"/><label className="checkLine"><input type="checkbox" checked={removeBg} onChange={e=>setRemoveBg(e.target.checked)}/> Automatically remove near-white background</label>{removeBg&&<label className="rangeLine">Removal strength <b>{threshold}</b><input type="range" min="8" max="90" value={threshold} onChange={e=>setThreshold(Number(e.target.value))}/></label>}<div className="infoNote"><Sparkles size={15}/><span>Background removal is a local colour-threshold tool. It works best on plain white backgrounds; detailed cutouts may need professional cleanup.</span></div><div className="supportedTypes"><b>Accepted artwork</b><span>PNG, JPG, WEBP, SVG</span><span>PDF files are rasterised from page one for editing; vector quality is best preserved with SVG.</span></div></div>}
     {tab==="text"&&<div className="toolPanel"><div className="toolTitle">Add typography</div><p>Add a brand name, tagline, team name or custom message.</p><label className="fieldLabel">Your text<input id="newDesignText" defaultValue="Your brand" maxLength={60}/></label><button className="toolPrimary" onClick={()=>{const el=document.getElementById("newDesignText") as HTMLInputElement;addText(el.value||"Your brand")}}><Plus size={15}/> Add text layer</button><div className="presetTitle">QUICK TEXT PRESETS</div>{["EST. 2026","TEAM GETMYMERCH","MADE TO CREATE","YOUR BRAND HERE"].map(t=><button className="textPreset" key={t} onClick={()=>addText(t)}>{t}<Plus size={13}/></button>)}</div>}
     {tab==="elements"&&<div className="toolPanel"><div className="toolTitle">Shapes & elements</div><p>Use simple elements to build a badge, accent or graphic treatment.</p><div className="shapeGrid">{["circle","square","round-rect","line"].map(s=><button key={s} onClick={()=>addShape(s)}><span className={"shapeSample "+s}/><small>{s.replace("-"," ")}</small></button>)}</div><button className="textPreset" onClick={()=>{const l:DesignLayer={id:uid(),type:"icon",name:"Star icon",x:50,y:48,width:18,rotation:0,opacity:100,visible:true,locked:false,color:"#d9a94f"};setLayers(old=>[...old,l]);setSelected(l.id);setTab("layers")}}>Add star icon <Plus size={13}/></button></div>}
     {tab==="layers"&&<div className="toolPanel"><div className="layersHead"><div className="toolTitle">Design layers</div><span>{layers.length} items</span></div>{layers.length===0?<div className="layersEmpty"><Layers size={23}/><span>Your design is empty.</span><small>Upload a logo or add text to get started.</small></div>:<div className="layerList">{[...layers].reverse().map(l=><div className={selected===l.id?"layerRow selected":"layerRow"} key={l.id}><button className="layerMain" onClick={()=>setSelected(l.id)}><span className="layerThumb">{l.type==="image"&&l.src?<img src={l.src} alt=""/>:l.type==="text"?<Type size={15}/>:l.type==="icon"?"✦":<Square size={14}/>}</span><span>{l.name}</span></button><button className="layerVis" onClick={()=>update(l.id,{visible:!l.visible})}>{l.visible?<Eye size={14}/>:<X size={14}/>}</button></div>)}</div>}{active&&<div className="selectedControls"><div className="selectedHead"><b>Edit selected layer</b><button onClick={remove}><X size={14}/> Remove</button></div><label className="rangeLine">Size <b>{Math.round(active.width)}%</b><input type="range" min="5" max="100" value={active.width} onChange={e=>update(active.id,{width:Number(e.target.value)})}/></label><label className="rangeLine">Rotation <b>{active.rotation}°</b><input type="range" min="-180" max="180" value={active.rotation} onChange={e=>update(active.id,{rotation:Number(e.target.value)})}/></label><label className="rangeLine">Opacity <b>{active.opacity}%</b><input type="range" min="10" max="100" value={active.opacity} onChange={e=>update(active.id,{opacity:Number(e.target.value)})}/></label>{active.type==="image"&&<label className="checkLine"><input type="checkbox" checked={!!active.crop} onChange={e=>update(active.id,{crop:e.target.checked})}/> Crop image to fill its frame</label>}{active.type==="text"&&<><label className="fieldLabel">Text<input value={active.text||""} onChange={e=>update(active.id,{text:e.target.value})}/></label><label className="fieldLabel">Font<select value={active.fontFamily||"Arial"} onChange={e=>update(active.id,{fontFamily:e.target.value})}>{fonts.map(f=><option key={f}>{f}</option>)}</select></label><label className="rangeLine">Font size <b>{active.fontSize}px</b><input type="range" min="10" max="80" value={active.fontSize||32} onChange={e=>update(active.id,{fontSize:Number(e.target.value)})}/></label><label className="checkLine"><input type="checkbox" checked={!!active.bold} onChange={e=>update(active.id,{bold:e.target.checked})}/> Bold</label></>}{(active.type==="text"||active.type==="shape"||active.type==="icon")&&<label className="fieldLabel">Element colour<input type="color" value={active.color||"#20251f"} onChange={e=>update(active.id,{color:e.target.value})}/></label>}<div className="positionGrid"><button onClick={()=>update(active.id,{x:50,y:50})}>Centre on print area</button><button onClick={()=>update(active.id,{rotation:0})}>Reset rotation</button></div></div>}</div>}
