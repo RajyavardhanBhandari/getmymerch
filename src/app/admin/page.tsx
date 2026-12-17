@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowDownRight, ArrowUpRight, Bell, Box, Boxes, CreditCard, Download, LayoutDashboard, LogOut, Package, Plus, Search, Settings, ShoppingBag, Users, X } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, CreditCard, LayoutDashboard, LogOut, Package, Plus, Search, Settings, ShoppingBag, Users, X } from "lucide-react";
 type Status="Pending"|"Processing"|"Shipped"|"Delivered"|"Cancelled";
 type Order={id:string;customer:string;email:string;date:string;items:string;total:number;status:Status};
 type Product={id:number;name:string;category:string;price:number;stock:number;sku:string;active:boolean};
