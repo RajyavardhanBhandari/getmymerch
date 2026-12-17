@@ -10,7 +10,8 @@ export async function POST(request:NextRequest){
   const auth=await createClient();const {data:claimsData}=await auth.auth.getClaims();const claims=claimsData?.claims as {sub?:string;email?:string}|undefined;
   if(!claims?.sub)return NextResponse.json({error:"Sign in before checkout."},{status:401});
   const body:unknown=await request.json();if(!isRecord(body))return NextResponse.json({error:"Invalid checkout payload."},{status:400});
-  const {customer_name,customer_email,customer_phone,shipping_address,items,customer_note}=body;\n  const discountCode=typeof body.discount_code==="string"?body.discount_code.trim().toUpperCase():null;
+  const {customer_name,customer_email,customer_phone,shipping_address,items,customer_note}=body; 
+  const discountCode=typeof body.discount_code==="string"?body.discount_code.trim().toUpperCase():null;
   if(typeof customer_name!=="string"||customer_name.trim().length<2)return NextResponse.json({error:"Enter the recipient's name."},{status:400});
   const email=typeof customer_email==="string"?customer_email:claims.email;
   if(typeof email!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid email address."},{status:400});
