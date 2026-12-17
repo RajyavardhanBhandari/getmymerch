@@ -12,6 +12,7 @@ const tierToInput=(tier:any):Tier=>({id:tier.id,variant_id:tier.variant_id||null
 export default function AdminPage(){
  const[tab,setTab]=useState<Tab>("Overview"),[data,setData]=useState<Dashboard|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const[showProduct,setShowProduct]=useState(false),[name,setName]=useState(""),[category,setCategory]=useState("Apparel"),[price,setPrice]=useState("499"),[stock,setStock]=useState("100"),[description,setDescription]=useState(""),[tiers,setTiers]=useState<Tier[]>([]);
+ const[makeSizes,setMakeSizes]=useState(true);
  const[editing,setEditing]=useState<any|null>(null),[editTiers,setEditTiers]=useState<Tier[]>([]),[editBasePrice,setEditBasePrice]=useState("0"),[editingVariant,setEditingVariant]=useState<any|null>(null),[editStock,setEditStock]=useState("0"),[editDelta,setEditDelta]=useState("0"),[editVariantActive,setEditVariantActive]=useState(true);
  const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/admin/dashboard",{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load the store database.");setData(j)}catch(e){setError(e instanceof Error?e.message:"Unable to load dashboard.")}finally{setLoading(false)}},[]);
  useEffect(()=>{void load()},[load]);
