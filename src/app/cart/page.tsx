@@ -11,8 +11,8 @@ export default function CartPage(){
  const router=useRouter();const[items,setItems]=useState<CartItem[]>([]),[loaded,setLoaded]=useState(false),[scriptReady,setScriptReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  const[name,setName]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState(""),[address,setAddress]=useState(""),[city,setCity]=useState(""),[state,setState]=useState(""),[pin,setPin]=useState(""),[note,setNote]=useState("");
  useEffect(()=>{try{const stored=JSON.parse(localStorage.getItem("gmm-cart")||"[]");if(Array.isArray(stored))setItems(stored)}catch{setItems([])}setLoaded(true)},[]);
- useEffect(()=>{localStorage.setItem("gmm-cart",JSON.stringify(items))},[items]);
- const subtotal=useMemo(()=>items.reduce((n,i)=>n+unitPrice(i)*i.quantity,0),[items]);
+ useEffect(()=>{localStorage.setItem("gmm-cart",JSON.stringify(items))},[items]);\n useEffect(()=>{let alive=true;fetch("/api/checkout/config",{cache:"no-store"}).then(async r=>r.json()).then(d=>{if(alive&&d?.pricing)setPricing(p=>({...p,...d.pricing}))}).catch(()=>{});return()=>{alive=false}},[]);
+ const subtotal=useMemo(()=>items.reduce((n,i)=>n+unitPrice(i)*i.quantity,0),[items]);\n const shippingEstimate=pricing.free_shipping_threshold_paise>0&&subtotal>=pricing.free_shipping_threshold_paise?0:pricing.flat_shipping_paise;\n const taxEstimate=Math.round(pricing.gst_percent>0?(pricing.prices_include_tax?subtotal-subtotal/(1+pricing.gst_percent/100):subtotal*pricing.gst_percent/100):0);\n const totalEstimate=subtotal+shippingEstimate+(pricing.prices_include_tax?0:taxEstimate);
  const change=(id:string,delta:number)=>setItems(old=>old.map(i=>i.design_id===id?{...i,quantity:Math.max(1,Math.min(500,i.quantity+delta))}:i));
  const remove=(id:string)=>setItems(old=>old.filter(i=>i.design_id!==id));
  async function checkout(e:FormEvent){
