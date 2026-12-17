@@ -11,7 +11,9 @@ export async function GET(){
    supabase.from("quote_requests").select("id,company_name,contact_name,email,phone,request_type,quantity_estimate,target_delivery_date,status,quoted_amount_paise,created_at").order("created_at",{ascending:false}).limit(100),
    supabase.from("design_reviews").select("id,design_id,user_id,status,customer_comment,reviewer_comment,created_at,designs(id,title,product_id,artwork_path,print_ready,products(name))").order("created_at",{ascending:false}).limit(100),
    supabase.from("production_jobs").select("id,job_number,order_id,status,target_dispatch_at,production_notes,created_at,orders(order_number,customer_name,customer_email)").order("created_at",{ascending:false}).limit(100),
-   supabase.from("profiles").select("id,email,full_name,created_at").order("created_at",{ascending:false}).limit(500),\n   supabase.from("store_settings").select("value").eq("key","checkout_pricing").maybeSingle()\n  ]);
+   supabase.from("profiles").select("id,email,full_name,created_at").order("created_at",{ascending:false}).limit(500),
+   supabase.from("store_settings").select("value").eq("key","checkout_pricing").maybeSingle()
+  ]);
   for(const result of [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult,settingsResult])if(result.error)throw result.error;
   const orders=ordersResult.data||[],products=productsResult.data||[];
   const paidOrders=orders.filter(o=>o.payment_status==="paid");
