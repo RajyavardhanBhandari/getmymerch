@@ -6,7 +6,7 @@ const requestTypes=["bulk_merchandise","corporate_gifting","sample","event","cus
 function parseBudget(value:unknown,label:string){
  if(value===undefined||value===null||value==="")return null;
  const amount=Number(value);
- if(!Number.isFinite(amount)||amount<0||amount>100000000)return {error:label+" must be a valid amount." as const};
+ if(!Number.isFinite(amount)||amount<0||amount>100000000)return {error:label+" must be a valid amount."};
  return Math.round(amount*100);
 }
 function sanitizeItems(raw:unknown){
@@ -33,8 +33,8 @@ export async function POST(request:NextRequest){
   const qty=body.quantity_estimate===undefined||body.quantity_estimate===null||body.quantity_estimate===""?null:Number(body.quantity_estimate);
   if(qty!==null&&(!Number.isInteger(qty)||qty<1||qty>100000))return NextResponse.json({error:"Enter a valid estimated quantity."},{status:400});
   const budgetMin=parseBudget(body.budget_min,"Minimum budget"),budgetMax=parseBudget(body.budget_max,"Maximum budget");
-  if(budgetMin&&"error" in budgetMin)return NextResponse.json({error:budgetMin.error},{status:400});
-  if(budgetMax&&"error" in budgetMax)return NextResponse.json({error:budgetMax.error},{status:400});
+  if(typeof budgetMin==="object"&&budgetMin!==null)return NextResponse.json({error:budgetMin.error},{status:400});
+  if(typeof budgetMax==="object"&&budgetMax!==null)return NextResponse.json({error:budgetMax.error},{status:400});
   const minPaise=budgetMin as number|null,maxPaise=budgetMax as number|null;
   if(minPaise!==null&&maxPaise!==null&&minPaise>maxPaise)return NextResponse.json({error:"Minimum budget cannot exceed maximum budget."},{status:400});
   const delivery=typeof body.target_delivery_date==="string"&&body.target_delivery_date?body.target_delivery_date:null;
