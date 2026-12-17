@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-export const revalidate=60;
+export const dynamic="force-dynamic";
 type VariantRow={id:string;name:string;sku:string|null;size:string|null;color:string|null;price_delta_paise:number;stock_on_hand:number;stock_reserved:number;is_active:boolean};
 type TierRow={id:string;variant_id:string|null;min_quantity:number;max_quantity:number|null;unit_price_paise:number;label:string|null};
 type ProductRow={id:string;slug:string;name:string;description:string|null;category:string;base_price_paise:number;sku:string|null;featured:boolean;images:unknown;product_variants:VariantRow[];product_price_tiers:TierRow[]};
