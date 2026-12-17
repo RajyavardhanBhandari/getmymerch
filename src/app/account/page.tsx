@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+export const dynamic="force-dynamic";
 import { ArrowLeft, Package, UserRound } from "lucide-react";
 export default async function AccountPage(){
+ const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
+ if(!configured)redirect("/login?setup=required");
  const supabase=await createClient();const {data:claimsData}=await supabase.auth.getClaims();const claims=claimsData?.claims as {sub?:string;email?:string}|undefined;if(!claims?.sub)redirect("/login?next=/account");
  const {data:profile}=await supabase.from("profiles").select("full_name,email,created_at").eq("id",claims.sub).maybeSingle();
  const {data:orders}=await supabase.from("orders").select("id,order_number,status,payment_status,total_paise,placed_at,order_items(product_name,quantity)").eq("user_id",claims.sub).order("placed_at",{ascending:false}).limit(20);
