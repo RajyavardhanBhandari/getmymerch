@@ -17,11 +17,27 @@ export default function CartPage(){
  useEffect(()=>{let alive=true;fetch("/api/checkout/config",{cache:"no-store"}).then(async r=>r.json()).then(d=>{if(alive&&d?.pricing)setPricing(p=>({...p,...d.pricing}))}).catch(()=>{});return()=>{alive=false}},[]);
  const subtotal=useMemo(()=>items.reduce((n,i)=>n+unitPrice(i)*i.quantity,0),[items]);
  const subtotalPaise=Math.round(subtotal*100);
- const shippingEstimate=pricing.free_shipping_threshold_paise>0&&subtotalPaise>=pricing.free_shipping_threshold_paise?0:pricing.flat_shipping_paise;
- const taxEstimate=Math.round(pricing.gst_percent>0?(pricing.prices_include_tax?subtotalPaise-subtotalPaise/(1+pricing.gst_percent/100):subtotalPaise*pricing.gst_percent/100):0);
- const totalEstimatePaise=subtotalPaise+shippingEstimate+(pricing.prices_include_tax?0:taxEstimate);
+ const couponDiscountPaise=useMemo(()=>{
+  if(!couponInfo||subtotalPaise<couponInfo.minimum_order_paise)return 0;
+  const raw=couponInfo.discount_type==="percentage"?Math.round(subtotalPaise*couponInfo.discount_value/100):couponInfo.discount_value;
+  return Math.min(subtotalPaise,couponInfo.maximum_discount_paise??Number.MAX_SAFE_INTEGER,raw);
+ },[couponInfo,subtotalPaise]);
+ const discountedSubtotalPaise=subtotalPaise-couponDiscountPaise;
+ const shippingEstimate=pricing.free_shipping_threshold_paise>0&&discountedSubtotalPaise>=pricing.free_shipping_threshold_paise?0:pricing.flat_shipping_paise;
+ const taxEstimate=Math.round(pricing.gst_percent>0?(pricing.prices_include_tax?discountedSubtotalPaise-discountedSubtotalPaise/(1+pricing.gst_percent/100):discountedSubtotalPaise*pricing.gst_percent/100):0);
+ const totalEstimatePaise=discountedSubtotalPaise+shippingEstimate+(pricing.prices_include_tax?0:taxEstimate);
  const change=(id:string,delta:number)=>setItems(old=>old.map(i=>i.design_id===id?{...i,quantity:Math.max(1,Math.min(500,i.quantity+delta))}:i));
  const remove=(id:string)=>setItems(old=>old.filter(i=>i.design_id!==id));
+ async function applyCoupon(){
+  if(!couponInput.trim()){setCouponMessage("Enter a discount code.");return}
+  setCouponBusy(true);setCouponMessage("");
+  try{
+   const r=await fetch("/api/checkout/discounts/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:couponInput.trim(),subtotal_paise:subtotalPaise})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"This code could not be applied.");
+   setCouponInfo(d.discount);setCouponInput(d.discount.code);setCouponMessage("Discount code applied.");
+  }catch(e){setCouponInfo(null);setCouponMessage(e instanceof Error?e.message:"Discount code could not be applied.")}
+  finally{setCouponBusy(false)}
+ }
  async function checkout(e:FormEvent){
   e.preventDefault();setError("");setSuccess("");
   if(!items.length){setError("Your bag is empty.");return}
