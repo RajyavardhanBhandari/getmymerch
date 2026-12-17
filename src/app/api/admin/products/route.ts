@@ -32,12 +32,12 @@ export async function POST(request:NextRequest){
    if(!variantName||!Number.isInteger(variantStock)||variantStock<0||variantStock>100000||!Number.isFinite(delta))throw new Error("A product variant has invalid name, price or stock.");
    return {product_id:product.id,name:variantName,sku:typeof v.sku==="string"&&v.sku.trim()?v.sku.trim().slice(0,64):null,size:typeof v.size==="string"?v.size:null,color:typeof v.color==="string"?v.color:null,price_delta_paise:delta,stock_on_hand:variantStock,is_active:true};
   });
-  const {error:variantError}=await supabase.from("product_variants").insert(variantRows);
+  const {data:createdVariants,error:variantError}=await supabase.from("product_variants").insert(variantRows).select("id");
   if(variantError){await supabase.from("products").delete().eq("id",product.id);throw variantError;}
   if(priceTiers?.length){
-   if(priceTiers.some(t=>t.variant_id!==null))throw new Error("Create product-wide price tiers first. Variant-specific tiers can be assigned after variants have been created.");
-   const tierRows=priceTiers.map(t=>({...t,product_id:product.id}));
-   const {error:tierError}=await supabase.from("product_price_tiers").insert(tierRows);
+   const allowed=new Set((createdVariants||[]).map(v=>v.id));
+   if(priceTiers.some(t=>t.variant_id&&!allowed.has(t.variant_id)))throw new Error("A pricing tier references a variant not created for this product.");
+   const {error:tierError}=await supabase.rpc("admin_replace_product_price_tiers",{p_product_id:product.id,p_tiers:priceTiers.map(t=>({variant_id:t.variant_id,min_quantity:t.min_quantity,max_quantity:t.max_quantity,unit_price_paise:t.unit_price_paise,label:t.label,is_active:true}))});
    if(tierError){await supabase.from("products").delete().eq("id",product.id);throw tierError;}
   }
   return NextResponse.json({product},{status:201});
