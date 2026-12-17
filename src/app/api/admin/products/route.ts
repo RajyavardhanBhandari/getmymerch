@@ -35,8 +35,8 @@ export async function POST(request:NextRequest){
   const {error:variantError}=await supabase.from("product_variants").insert(variantRows);
   if(variantError){await supabase.from("products").delete().eq("id",product.id);throw variantError;}
   if(priceTiers?.length){
-   const allowedVariantIds=new Set(variantRows.map(v=>v.id).filter(Boolean));
-   const tierRows=priceTiers.map(t=>{if(t.variant_id&&!allowedVariantIds.has(t.variant_id))throw new Error("A pricing tier references an unknown variant.");return {...t,product_id:product.id}});
+   if(priceTiers.some(t=>t.variant_id!==null))throw new Error("Create product-wide price tiers first. Variant-specific tiers can be assigned after variants have been created.");
+   const tierRows=priceTiers.map(t=>({...t,product_id:product.id}));
    const {error:tierError}=await supabase.from("product_price_tiers").insert(tierRows);
    if(tierError){await supabase.from("products").delete().eq("id",product.id);throw tierError;}
   }
