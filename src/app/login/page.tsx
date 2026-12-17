@@ -1,16 +1,17 @@
 "use client";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import { ArrowLeft, ArrowUpRight, Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage(){
- const router=useRouter(),params=useSearchParams(),next=params.get("next")||"/account";
+ const router=useRouter();
  const [mode,setMode]=useState<"signin"|"signup">("signin"),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[fullName,setFullName]=useState(""),[showPassword,setShowPassword]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
- const safeNext=next.startsWith("/")&&!next.startsWith("//")?next:"/account";
+
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{
   const supabase=createClient();
+  const requestedNext=new URLSearchParams(window.location.search).get("next")||"/account";const safeNext=requestedNext.startsWith("/")&&!requestedNext.startsWith("//")?requestedNext:"/account";
   if(mode==="signin"){
    const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;router.replace(safeNext);router.refresh();
   }else{
