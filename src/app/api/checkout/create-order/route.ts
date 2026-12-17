@@ -44,9 +44,19 @@ export async function POST(request:NextRequest){
    if(!Number.isSafeInteger(line)||line<=0||subtotal+line>2000000000)return NextResponse.json({error:"Invalid order pricing."},{status:400});
    subtotal+=line;
   }
-  if(subtotal<100)return NextResponse.json({error:"The order total is below the payment provider minimum."},{status:400});
-  // Shipping and tax stay zero until the store's shipping zones and tax rules are configured.
-  const rpResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":razorpayAuthHeader(keyId,keySecret),"Content-Type":"application/json"},body:JSON.stringify({amount:subtotal,currency:"INR",receipt:"GMM-"+Date.now(),notes:{customer_id:claims.sub}}),cache:"no-store"});
+  if(subtotal<100)return NextResponse.json({error:"The order subtotal is below the payment provider minimum."},{status:400});
+  const {data:pricingRow,error:pricingError}=await db.from("store_settings").select("value").eq("key","checkout_pricing").maybeSingle();
+  if(pricingError)throw pricingError;
+  const pricing=(pricingRow?.value&&typeof pricingRow.value==="object"?pricingRow.value:{}) as Record<string,unknown>;
+  const flatShipping=Math.max(0,Math.round(Number(pricing.flat_shipping_paise??0)||0));
+  const freeThreshold=Math.max(0,Math.round(Number(pricing.free_shipping_threshold_paise??0)||0));
+  const gstPercent=Math.max(0,Math.min(28,Number(pricing.gst_percent??0)||0));
+  const pricesIncludeTax=pricing.prices_include_tax===true;
+  const shipping=freeThreshold>0&&subtotal>=freeThreshold?0:flatShipping;
+  const tax=gstPercent>0?Math.round(pricesIncludeTax?subtotal-(subtotal/(1+gstPercent/100)):subtotal*gstPercent/100):0;
+  const total=subtotal+shipping+(pricesIncludeTax?0:tax);
+  if(!Number.isSafeInteger(total)||total<100||total>2000000000)return NextResponse.json({error:"The order total is outside supported payment limits."},{status:400});
+  const rpResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":razorpayAuthHeader(keyId,keySecret),"Content-Type":"application/json"},body:JSON.stringify({amount:total,currency:"INR",receipt:"GMM-"+Date.now(),notes:{customer_id:claims.sub}}),cache:"no-store"});
   const rpData=await rpResponse.json() as {id?:string;error?:{description?:string}};
   if(!rpResponse.ok||!rpData.id)return NextResponse.json({error:rpData.error?.description||"Payment provider could not create the order."},{status:502});
   const {data:order,error:orderError}=await db.rpc("create_pending_order_with_inventory",{
@@ -61,10 +71,10 @@ export async function POST(request:NextRequest){
    const status=message.toLowerCase().includes("stock")||message.toLowerCase().includes("available")?409:500;
    return NextResponse.json({error:status===409?"Some selected items are no longer available. Refresh your cart and try again.":"Unable to reserve your order. Please contact support before retrying."},{status});
   }
-  if(Number(order.total_paise)!==subtotal){
+  if(Number(order.total_paise)!==total){
    await db.rpc("release_order_inventory",{p_payment_order_id:rpData.id,p_new_payment_status:"failed"});
    return NextResponse.json({error:"Pricing changed while your order was being prepared. Please review the updated total and try again."},{status:409});
   }
-  return NextResponse.json({order_id:order.id,order_number:order.order_number,razorpay_order_id:rpData.id,amount:order.total_paise,currency:"INR",key_id:keyId,customer:{name:customer_name,email,contact:customer_phone||""}});
+  return NextResponse.json({order_id:order.id,order_number:order.order_number,razorpay_order_id:rpData.id,subtotal_paise:order.subtotal_paise,shipping_paise:order.shipping_paise,tax_paise:order.tax_paise,amount:order.total_paise,currency:"INR",key_id:keyId,customer:{name:customer_name,email,contact:customer_phone||""}});
  }catch(error){console.error("checkout_create_order_failed",error);return NextResponse.json({error:"Checkout could not be completed. Please try again."},{status:500})}
 }
