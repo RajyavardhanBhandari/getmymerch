@@ -27,12 +27,12 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
   if(Object.keys(patch).length===0)return NextResponse.json({error:"No supported fields to update."},{status:400});
   const {data,error}=await supabase.from("products").update(patch).eq("id",id).select("id,name,slug,status,category,base_price_paise,sku,featured,images").single();if(error)throw error;
   if(tiers!==null){
-   const {data:variants,error:variantReadError}=await supabase.from("product_variants").select("id").eq("product_id",id);
+   const {data:variantRows,error:variantReadError}=await supabase.from("product_variants").select("id").eq("product_id",id);
    if(variantReadError)throw variantReadError;
-   const allowedIds=new Set((variants||[]).map(v=>v.id));
+   const allowedIds=new Set((variantRows||[]).map(v=>v.id));
    if(tiers.some(t=>t.variant_id&&!allowedIds.has(t.variant_id)))return NextResponse.json({error:"A pricing tier references a variant that does not belong to this product."},{status:400});
-   const {error:deleteError}=await supabase.from("product_price_tiers").delete().eq("product_id",id);if(deleteError)throw deleteError;
-   if(tiers.length){const {error:tierError}=await supabase.from("product_price_tiers").insert(tiers.map(t=>({...t,product_id:id})));if(tierError)throw tierError;}
+   const {error:tierError}=await supabase.rpc("admin_replace_product_price_tiers",{p_product_id:id,p_tiers:tiers.map(t=>({variant_id:t.variant_id,min_quantity:t.min_quantity,max_quantity:t.max_quantity,unit_price_paise:t.unit_price_paise,label:t.label,is_active:true}))});
+   if(tierError)throw tierError;
   }
   const admin=createAdminClient();await admin.from("audit_logs").insert({actor_id:userId,action:"product.updated",entity_type:"product",entity_id:id,metadata:{...patch,price_tiers_updated:tiers!==null}});return NextResponse.json({product:data});
  }catch(error){console.error("admin_product_update_failed",error);return NextResponse.json({error:"Could not update this product. Check its SKU and slug are unique."},{status:400})}
