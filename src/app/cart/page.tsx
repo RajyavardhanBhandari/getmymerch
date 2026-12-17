@@ -29,7 +29,7 @@ export default function CartPage(){
   try{
    const response=await fetch("/api/checkout/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer_name:name,customer_email:email,customer_phone:phone,shipping_address:{recipient_name:name,phone,line1:address,city,state,postal_code:pin,country_code:"IN"},customer_note:note,items:items.map(i=>({product_id:i.product_id,variant_id:i.variant_id,design_id:i.design_id,quantity:i.quantity}))})});
    const data=await response.json();if(response.status===401){router.push("/login?next="+encodeURIComponent("/cart"));return}if(!response.ok)throw new Error(data.error||"Unable to start checkout.");
-   const options={key:data.key_id,amount:data.amount,currency:data.currency,name:"GetMyMerch",description:"Custom merchandise order #"+data.order_number,order_id:data.razorpay_order_id,prefill:data.customer,theme:{color:"#304936"},modal:{ondismiss:()=>setBusy(false)},handler:async(payment:Record<string,string>)=>{
+   const options={key:data.key_id,amount:data.amount,currency:data.currency,name:"GetMyMerch",description:"Custom merchandise order #"+data.order_number,order_id:data.razorpay_order_id,prefill:data.customer,theme:{color:"#304936"},modal:{ondismiss:()=>{void fetch("/api/checkout/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:data.order_id})}).catch(()=>{});setBusy(false)}},handler:async(payment:Record<string,string>)=>{
     try{
      const verify=await fetch("/api/checkout/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payment)});
      const result=await verify.json();if(!verify.ok)throw new Error(result.error||"Payment verification is pending.");
