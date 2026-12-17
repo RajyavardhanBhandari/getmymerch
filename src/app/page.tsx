@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Menu, PackageCheck, Palette, Search, ShieldCheck, ShoppingBag, Sparkles, Truck, Upload, X, Plus, Minus } from "lucide-react";
+import { ArrowUpRight, Menu, PackageCheck, Palette, Search, ShieldCheck, ShoppingBag, Sparkles, Truck, Upload, X, Plus, Minus } from "lucide-react";
 type Product={id:number;name:string;category:string;price:number;tag?:string;image:string;description:string};
 type CartLine={product:Product;qty:number};
 const products:Product[]=[
