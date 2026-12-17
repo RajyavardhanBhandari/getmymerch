@@ -23,7 +23,10 @@ export async function POST(request:NextRequest){
   }
   const keyId=process.env.RAZORPAY_KEY_ID,keySecret=process.env.RAZORPAY_KEY_SECRET;
   if(!keyId||!keySecret)return NextResponse.json({error:"Online checkout is not configured yet. Contact the store team."},{status:503});
-  const db=createAdminClient();\n  const {error:expiryError}=await db.rpc("release_expired_pending_orders",{p_min_age_seconds:1800,p_limit:100});\n  if(expiryError)throw expiryError;\n  let subtotal=0;
+  const db=createAdminClient(); 
+  const {error:expiryError}=await db.rpc("release_expired_pending_orders",{p_min_age_seconds:1800,p_limit:100}); 
+  if(expiryError)throw expiryError; 
+  let subtotal=0;
   for(const item of parsed){
    const {data:product,error:productError}=await db.from("products").select("id,name,base_price_paise,status").eq("id",item.product_id).eq("status","active").maybeSingle();
    if(productError||!product)return NextResponse.json({error:"A product in your cart is no longer available."},{status:409});
