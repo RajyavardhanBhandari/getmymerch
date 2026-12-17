@@ -1,8 +1,8 @@
 # GetMyMerch
 
-Custom merchandise storefront and store-operations dashboard built with Next.js App Router, React, TypeScript and Supabase-ready data foundations.
+A custom merchandise ecommerce and operations platform built with Next.js App Router, React, TypeScript, Supabase and Razorpay. The repository contains the storefront, custom-design studio, customer account flows, bulk/team ordering workflows and a live-data admin operations dashboard.
 
-## Start locally
+## Local development
 
 ```bash
 npm install
@@ -10,67 +10,64 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The storefront works in preview mode without Supabase credentials. The admin preview is at [http://localhost:3000/admin](http://localhost:3000/admin).
+Open http://localhost:3000. The storefront can render in preview mode without Supabase credentials; account, checkout, saved-design and live-admin capabilities require a configured Supabase project.
 
-## Current application scope
+## Platform capabilities
 
-### Storefront
-- Responsive merchandising landing page, category filters, product search and product cards.
-- Product customisation modal with image artwork upload, logo overlay preview, bulk quantity selector and indicative tier pricing.
-- Local cart state with line quantities, removal and subtotal.
-- Bulk enquiry/contact CTA and newsletter form presentation.
+### Storefront and design studio
+- Responsive product catalogue, category navigation, product details and quantity-aware price estimates.
+- Apparel/product variants and configurable quantity price breaks.
+- Custom artwork studio with image/text/shape layers, front/back sides, garment color, upload and design save/reopen flows.
+- Cart with quantity editing and saved-design linkage.
+- Customer authentication/account pages and saved design library.
+- Server-authoritative checkout price and inventory validation; Razorpay order creation, payment signature verification and webhook processing.
+- Bulk/corporate quote enquiry workflow.
 
-### Admin preview
-- Overview cards, recent order table and low-stock panel.
-- Orders view with local status changes.
-- Product catalogue with local add/hide actions.
-- Inventory, customer and store-settings views.
-- Responsive desktop/mobile admin navigation.
+### Team orders
+- Authenticated team-size collection creation with shareable public collection links.
+- Public participants can submit size/variant selections while collection limits and deadlines apply.
+- Owner management page and CSV export.
+- Submission/inventory workflow backed by database functions.
 
-### Backend foundation
-- Supabase browser/server client factories.
-- Initial SQL schema for profiles, catalogues, variants, designs, addresses, orders, order items, payment events, newsletter subscribers and settings.
-- RLS policies and private customer-artwork storage bucket.
-- Auth-user-to-profile trigger.
+### Admin operations
+- Database-backed overview of orders, products, inventory, customers, quote requests, artwork reviews and production jobs.
+- Product creation and archiving, product variants/stock updates, base pricing and quantity-tier pricing management.
+- Order status updates, quote status/value handling, artwork review decisions and production status/notes.
+- Admin authorization is enforced server-side against the profile role; changes are audit logged where implemented.
+- Pricing edits use a database RPC to replace tier records atomically.
 
-## Important: preview, not production checkout
+## Required integrations and environment
 
-The storefront and admin controls currently use in-memory/sample data. The designer reads uploaded artwork locally for preview only. Cart contents are not persisted. Admin sample orders/products do not come from the database. Checkout is deliberately not wired to a payment processor and no payment can be taken. Newsletter form is a UI prototype only.
+See `.env.example`. Configure these in local environment and deployment secret settings; do not commit credentials.
 
-Before launch, implement and test:
-1. Supabase project configuration, apply migrations, seed catalogue, and add storage policies for admin product artwork.
-2. Customer sign-up/sign-in, password reset, email verification, profile/address management and session refresh.
-3. Server-side order creation with authoritative price/stock/discount/tax calculation; never trust browser-submitted totals.
-4. Razorpay order creation and signature verification, webhook idempotency, refunds and reconciliation. Keep all secrets server-side.
-5. Secure admin authorization using the profile role, route/API enforcement and audit logs. Do not rely on hiding the admin link.
-6. Persist designs/artwork securely, validate file MIME type/size, virus-scan where appropriate, and generate print-ready exports with correct DPI, dimensions, bleed and safe areas.
-7. Persist cart, order fulfilment, shipping rates/labels/tracking, notifications, returns, taxes/GST invoices and transactional email.
-8. Automated unit/integration/e2e tests, accessibility review, security review, backup policy, monitoring and production deployment checks.
+- Supabase project URL and browser publishable/anon key.
+- Supabase server secret/service-role key for privileged server operations.
+- Razorpay key ID, key secret and webhook secret.
+- Apply all SQL migrations in `supabase/migrations` in filename order.
+- Set up Supabase Auth redirect URLs, private customer-artwork storage bucket and appropriate policies.
+- Promote the intended store owner account to admin only through trusted SQL/admin tooling. Never expose public admin role assignment.
 
-## Environment
+## Pricing and checkout notes
 
-See `.env.example`. Only Supabase URL and anon key belong in browser-visible variables. Payment secrets and any service-role key must remain server-side and must never be prefixed with `NEXT_PUBLIC_`.
+Quantity pricing is configurable per product and is applied server-side during checkout. The browser's cart total is an estimate, not authoritative. The checkout currently treats shipping and tax as zero until the store's shipping zones, fulfilment provider and GST/tax rules are configured. The order flow requires an authenticated customer and a saved design associated with the selected product.
 
-## Database migrations
+Razorpay payment confirmation is verified against provider payment details and webhook events are persisted for idempotent handling. Before taking live payments, complete the provider account setup and perform test-mode payment, failure, duplicate webhook, inventory contention and reconciliation tests.
 
-SQL migrations are in `supabase/migrations`. Apply them to a new Supabase project in filename order. After the first owner account signs up, promote it deliberately in the SQL editor:
+## Production launch checklist
 
-```sql
-update public.profiles
-set role = 'admin'
-where email = 'owner@example.com';
-```
+The codebase is an implementation foundation, not a claim that the store is production-live. Before launch:
+1. Configure Supabase, apply migrations, seed real catalogue imagery/prices/variants, and test RLS with anon, customer and admin accounts.
+2. Configure Razorpay test keys/webhook, validate successful and failed payment paths, and only then switch to live credentials.
+3. Define shipping rates/zones, GST/tax rules, invoice requirements, fulfilment/label/tracking integration and return/refund procedures.
+4. Configure transactional email for verification, order confirmation, payment/dispatch updates and quote follow-up.
+5. Review print production specs (dimensions, DPI, bleed, safe area), artwork file sanitization/scanning, approval flow and print vendor handoff.
+6. Add and run automated unit/integration/e2e tests, accessibility checks, security review, rate limiting/abuse protection, backups, monitoring and deployment smoke tests.
+7. Confirm legal policies, contact/support channels, privacy/data retention and customer-facing terms.
 
-Do not expose public admin registration. Test all RLS policies with anon, customer and admin test accounts before using real customer data.
+## CI and Git workflow
 
-## Git workflow
+CI runs dependency installation, lint, TypeScript checking and a production build. A successful CI build does not replace external service configuration or production checkout testing.
 
-Use conventional commit prefixes and scoped messages, for example:
-- `feat(storefront): ...`
-- `feat(admin): ...`
-- `feat(database): ...`
-- `fix(checkout): ...`
-- `test(e2e): ...`
-- `docs(deploy): ...`
+Use conventional commit messages, e.g. `feat(storefront): ...`, `fix(checkout): ...`, `feat(admin): ...`, `feat(database): ...`, `test(e2e): ...`, `docs(deploy): ...`.
 
-Keep infrastructure, migrations, features and fixes in separate commits. Never commit `.env.local`, tokens, service-role keys, payment secrets or real customer data.
+Never commit `.env.local`, API tokens, Supabase service-role/secret keys, Razorpay secrets or customer data.
