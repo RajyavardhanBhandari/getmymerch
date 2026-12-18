@@ -4,7 +4,7 @@ import Link from "next/link";
 import {ArrowRight,Palette} from "lucide-react";
 import {useMemo,useState} from "react";
 
-type Variant={id:string;name:string;size:string|null;color:string|null;price_delta_paise:number;stock_on_hand:number;stock_reserved:number};
+type Variant={id:string;name:string;size:string|null;color:string|null;sku:string|null;price_delta_paise:number;stock_on_hand:number;stock_reserved:number};
 type Tier={min_quantity:number;max_quantity:number|null;unit_price_paise:number;label:string|null;variant_id:string|null};
 type Props={product:{id:string;base_price_paise:number;product_variants:Variant[];product_price_tiers:Tier[]}};
 
@@ -21,7 +21,7 @@ export default function ProductPurchasePanel({product}:Props){
  const unitPrice=activeTier?.unit_price_paise??unitBase;
  const studioHref="/studio?product="+encodeURIComponent(product.id)+(variantId?"&variant="+encodeURIComponent(variantId):"");
  return <div className="productPurchasePanel">
-  {product.product_variants.length>0?<fieldset className="purchaseVariantField"><legend>Choose your option</legend>{variants.length?<div className="purchaseVariantGrid">{variants.map(v=><label key={v.id} className={variantId===v.id?"purchaseVariant selected":"purchaseVariant"}><input type="radio" name="product-variant" value={v.id} checked={variantId===v.id} onChange={()=>setVariantId(v.id)}/><span className="purchaseVariantName">{v.size||v.name}</span>{v.color&&<span className="purchaseVariantColor">{v.color}</span>}<small>{Math.max(0,v.stock_on_hand-v.stock_reserved)} available</small></label>)}</div>:<p className="purchaseSoldOut">All current options are out of stock. Contact us for availability.</p>}</fieldset>:<p className="purchaseSoldOut">Choose product options in the design studio.</p>}
+  {product.product_variants.length>0?<fieldset className="purchaseVariantField"><legend>Choose your option</legend>{variants.length?<div className="purchaseVariantGrid">{variants.map(v=><label key={v.id} className={variantId===v.id?"purchaseVariant selected":"purchaseVariant"}><input type="radio" name="product-variant" value={v.id} checked={variantId===v.id} onChange={()=>setVariantId(v.id)}/><span className="purchaseVariantName">{v.size||v.name}</span>{v.color&&<span className="purchaseVariantColor">{v.color}</span>}<small>{Math.max(0,v.stock_on_hand-v.stock_reserved)} available{v.sku?" · SKU "+v.sku:""}</small></label>)}</div>:<p className="purchaseSoldOut">All current options are out of stock. Contact us for availability.</p>}</fieldset>:<p className="purchaseSoldOut">Choose product options in the design studio.</p>}
   <label className="purchaseQuantity">Quantity<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Number(e.target.value)||1)))}/></label>
   <div className="purchasePriceSummary"><span>Estimated total · {quantity} {quantity===1?"piece":"pieces"}</span><strong>{money(unitPrice*quantity)}</strong><small>{money(unitPrice)} per piece{activeTier?" · bulk rate applied":""}</small></div>
   {tiers.length>0&&<div className="productQuantityTiers"><b>Bulk pricing</b>{tiers.map((t,i)=><div key={i}><span>{t.min_quantity}–{t.max_quantity??"∞"} pieces{t.variant_id?" · selected option":""}</span><strong>{money(t.unit_price_paise)} / piece</strong></div>)}</div>}
