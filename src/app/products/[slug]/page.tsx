@@ -5,9 +5,9 @@ import {createClient} from "@/lib/supabase/server";
 import ProductGallery from "./ProductGallery";
 import ProductPurchasePanel from "./ProductPurchasePanel";
 type ImageRow={url:string;alt?:string|null};
-type ProductRow={id:string;slug:string;name:string;description:string|null;category:string;base_price_paise:number;sku:string|null;featured:boolean;images:ImageRow[];product_variants:{id:string;name:string;size:string|null;color:string|null;price_delta_paise:number;stock_on_hand:number;stock_reserved:number;is_active:boolean}[];product_price_tiers:{min_quantity:number;max_quantity:number|null;unit_price_paise:number;label:string|null;variant_id:string|null}[]};
+type ProductRow={id:string;slug:string;name:string;description:string|null;category:string;base_price_paise:number;sku:string|null;featured:boolean;images:ImageRow[];product_variants:{id:string;name:string;size:string|null;color:string|null;sku:string|null;price_delta_paise:number;stock_on_hand:number;stock_reserved:number;is_active:boolean}[];product_price_tiers:{min_quantity:number;max_quantity:number|null;unit_price_paise:number;label:string|null;variant_id:string|null}[]};
 async function getProduct(slug:string):Promise<ProductRow|null>{
- try{const supabase=await createClient();const {data,error}=await supabase.from("products").select("id,slug,name,description,category,base_price_paise,sku,featured,images,product_variants(id,name,size,color,price_delta_paise,stock_on_hand,stock_reserved,is_active),product_price_tiers(min_quantity,max_quantity,unit_price_paise,label,variant_id)").eq("slug",slug).eq("status","active").maybeSingle();if(error)throw error;return data as ProductRow|null}catch{return null}
+ try{const supabase=await createClient();const {data,error}=await supabase.from("products").select("id,slug,name,description,category,base_price_paise,sku,featured,images,product_variants(id,name,size,color,sku,price_delta_paise,stock_on_hand,stock_reserved,is_active),product_price_tiers(min_quantity,max_quantity,unit_price_paise,label,variant_id)").eq("slug",slug).eq("status","active").maybeSingle();if(error)throw error;return data as ProductRow|null}catch{return null}
 }
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const product=await getProduct(slug);if(!product)return {title:"Product unavailable | GetMyMerch"};
