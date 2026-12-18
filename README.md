@@ -18,7 +18,7 @@ Open http://localhost:3000. The storefront can render in preview mode without Su
 - Responsive product catalogue, category navigation, SEO-friendly product detail pages and quantity-aware price estimates.
 - Apparel/product variants and configurable quantity price breaks.
 - Custom artwork studio with image/text/shape layers, front/back sides, garment color, upload and design save/reopen flows.
-- Cart with quantity editing and saved-design linkage.
+- Cart with quantity editing, saved-design linkage and account-backed sync across devices (requires applying the customer-cart migration; browser storage remains as a fallback).
 - Customer authentication/account pages and saved design library.
 - Server-authoritative checkout price and inventory validation; Razorpay order creation, payment signature verification and webhook processing.
 - Bulk/corporate quote enquiry workflow.
