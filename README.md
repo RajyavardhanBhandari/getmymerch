@@ -12,6 +12,12 @@ npm run dev
 
 Open http://localhost:3000. The storefront can render in preview mode without Supabase credentials; account, checkout, saved-design and live-admin capabilities require a configured Supabase project.
 
+## Cloudflare preview deployment
+
+The `codex/complete-design-editor` branch is configured for Cloudflare Workers with OpenNext. Set the Worker Build command to `npm run cf:build`, the Deploy command to `npx opennextjs-cloudflare deploy`, and select this branch as the production branch (or use its branch preview URL). Pushes to this branch should trigger an automatic build.
+
+For local Cloudflare checks, run `npm run cf:build` then `npm run cf:preview`. Set required app integrations as Cloudflare build-time variables and Worker runtime secrets before testing account, checkout, payment or email flows. Never commit credentials.
+
 ## Platform capabilities
 
 ### Storefront and design studio
