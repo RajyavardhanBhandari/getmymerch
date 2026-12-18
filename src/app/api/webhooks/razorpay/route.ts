@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyHmac } from "@/lib/payments/razorpay";
+import {queueOrderConfirmation} from "@/lib/email/order-confirmation";
 export const runtime="nodejs";
 type RazorpayWebhook={event?:string;payload?:{payment?:{entity?:{id?:string;order_id?:string;status?:string;amount?:number}};order?:{entity?:{id?:string}}}};
 export async function POST(request:NextRequest){
@@ -17,8 +18,9 @@ export async function POST(request:NextRequest){
   if(eventError)throw eventError;
   if(paymentOrderId&&(eventType==="payment.captured"||eventType==="order.paid")){
    if(!paymentId||!Number.isInteger(payment?.amount))throw new Error("Captured event is missing payment id or amount.");
-   const {error}=await db.rpc("confirm_order_payment",{p_payment_order_id:paymentOrderId,p_payment_id:paymentId,p_amount_paise:payment?.amount});
+   const {data:confirmedId,error}=await db.rpc("confirm_order_payment",{p_payment_order_id:paymentOrderId,p_payment_id:paymentId,p_amount_paise:payment?.amount});
    if(error)throw error;
+   if(confirmedId)await queueOrderConfirmation(String(confirmedId));
   }else if(paymentOrderId&&eventType==="payment.failed"){
    const {error}=await db.rpc("release_order_inventory",{p_payment_order_id:paymentOrderId,p_new_payment_status:"failed"});
    if(error)throw error;
