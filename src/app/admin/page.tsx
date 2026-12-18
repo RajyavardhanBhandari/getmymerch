@@ -1,7 +1,7 @@
 "use client";
 import {Fragment,useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {Activity,ArrowDownToLine,ArrowUpRight,Bell,Boxes,Check,ChevronRight,FileText,History,LayoutDashboard,LogOut,Mail,Package,Plus,RefreshCw,Search,Settings,ShoppingBag,Tag,Truck,Users,X} from "lucide-react";
+import {Activity,ArrowDownToLine,ArrowRight,ArrowUpRight,Bell,Boxes,Check,ChevronRight,FileText,History,LayoutDashboard,LogOut,Mail,Package,Plus,RefreshCw,Search,Settings,ShoppingBag,Tag,Truck,Users,X} from "lucide-react";
 type Tier={id?:string;variant_id:string|null;min_quantity:number;max_quantity:number|null;unit_price:number;label?:string|null};
 type Dashboard={metrics:{gross_sales_paise:number;paid_orders:number;total_orders:number;customers:number;active_products:number;low_stock_variants:number;pending_quotes:number;pending_design_reviews:number};settings?:{flat_shipping_paise:number;free_shipping_threshold_paise:number;gst_percent:number;prices_include_tax:boolean;currency?:string};orders:any[];products:any[];quotes:any[];designReviews:any[];productionJobs:any[];customers:any[];auditLogs:any[]};
 type Tab="Overview"|"Orders"|"Products & pricing"|"Inventory"|"Customers"|"Quotes"|"Artwork approvals"|"Production"|"Discounts"|"Newsletter"|"Email log"|"Audit log"|"Settings";
