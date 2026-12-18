@@ -52,3 +52,9 @@ button:disabled,[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .orderConfirmationSteps span small{font-size:10px;color:#858c80;line-height:1.6;margin-top:4px}
 .orderConfirmationActions{display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}
 @media(max-width:650px){.orderConfirmationHeader{padding:0 18px}.orderConfirmationCard{margin:24px 14px 0;padding:34px 22px}.orderConfirmationNumber{align-items:flex-start;flex-direction:column}.orderConfirmationActions{gap:14px}}
+
+
+.productDetailThumbs .productThumb{padding:0;border:1px solid transparent;background:#eae8df;aspect-ratio:1;overflow:hidden;cursor:pointer;min-width:0}
+.productDetailThumbs .productThumb img{display:block;width:100%;height:100%;object-fit:cover}
+.productDetailThumbs .productThumb.active{border:2px solid #304b39;box-shadow:0 0 0 2px #f7f5ef inset}
+.productGalleryCount{position:absolute;bottom:12px;right:12px;background:#fffefaee;color:#4b5948;padding:7px 9px;font-size:9px;letter-spacing:1px}
