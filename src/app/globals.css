@@ -58,3 +58,23 @@ button:disabled,[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .productDetailThumbs .productThumb img{display:block;width:100%;height:100%;object-fit:cover}
 .productDetailThumbs .productThumb.active{border:2px solid #304b39;box-shadow:0 0 0 2px #f7f5ef inset}
 .productGalleryCount{position:absolute;bottom:12px;right:12px;background:#fffefaee;color:#4b5948;padding:7px 9px;font-size:9px;letter-spacing:1px}
+
+.productPurchasePanel{margin-top:20px}
+.purchaseVariantField{border:0;padding:0;margin:0}
+.purchaseVariantField legend{font-size:10px;font-weight:600;color:#465646;margin-bottom:10px}
+.purchaseVariantGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.purchaseVariant{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;border:1px solid #e1e5dc;background:#fffefa;padding:10px;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.purchaseVariant.selected{border-color:#667f63;background:#f2f5ed}
+.purchaseVariant input{grid-row:span 2;accent-color:#304b39}
+.purchaseVariantName{font-size:10px;color:#3d4e3d}
+.purchaseVariantColor{font-size:9px;color:#7d8779}
+.purchaseVariant small{grid-column:2;font-size:8px;color:#8b9386}
+.purchaseVariant:focus-within{outline:2px solid #8da58a;outline-offset:2px}
+.purchaseSoldOut{font-size:10px;line-height:1.6;color:#a16e60}
+.purchaseQuantity{display:flex;align-items:center;justify-content:space-between;margin-top:18px;font-size:10px;color:#596656}
+.purchaseQuantity input{width:90px;border:1px solid #dfe3da;background:#fffefa;padding:9px;color:#334b36;font:inherit}
+.purchasePriceSummary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;margin-top:12px;padding:13px;background:#f0f2ec;color:#667363;font-size:9px}
+.purchasePriceSummary strong{grid-row:span 2;font:20px 'Playfair Display',serif;color:#334b36}
+.purchasePriceSummary small{font-size:8px;color:#8b9386}
+.purchaseDisabled{border:0;width:100%;opacity:.55;cursor:not-allowed;font:inherit}
+@media(max-width:420px){.purchaseVariantGrid{grid-template-columns:1fr}}
