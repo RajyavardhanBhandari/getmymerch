@@ -32,16 +32,17 @@ Open http://localhost:3000. The storefront can render in preview mode without Su
 ### Admin operations
 - Database-backed overview of orders, products, inventory, customers, quote requests, artwork reviews and production jobs.
 - Product creation and archiving, product variants/stock updates, base pricing and quantity-tier pricing management.
-- Order status updates, quote status/value handling, artwork review decisions and production status/notes.
+- Order status updates, shipment carrier/tracking data and internal notes; quote status/value handling; artwork review decisions; and production status/notes.
 - Admin authorization is enforced server-side against the profile role; changes are audit logged where implemented.
 - Pricing edits use a database RPC to replace tier records atomically.
+- Newsletter subscriber directory and CSV export; subscriptions are stored under RLS and can be viewed only by admins.
 
 ## Required integrations and environment
 
 See `.env.example`. Configure these in local environment and deployment secret settings; do not commit credentials.
 
-- Supabase project URL and browser publishable/anon key.
-- Supabase server secret/service-role key for privileged server operations.
+- Supabase project URL and browser publishable/anon key (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
+- Supabase server secret/service-role key (`SUPABASE_SECRET_KEY` or fallback `SUPABASE_SERVICE_ROLE_KEY`) for privileged server operations.
 - Razorpay key ID, key secret and webhook secret.
 - Apply all SQL migrations in `supabase/migrations` in filename order.
 - Set up Supabase Auth redirect URLs, private customer-artwork storage bucket and appropriate policies.
@@ -49,7 +50,7 @@ See `.env.example`. Configure these in local environment and deployment secret s
 
 ## Pricing and checkout notes
 
-Quantity pricing is configurable per product and is applied server-side during checkout. The browser's cart total is an estimate, not authoritative. The checkout currently treats shipping and tax as zero until the store's shipping zones, fulfilment provider and GST/tax rules are configured. The order flow requires an authenticated customer and a saved design associated with the selected product.
+Quantity pricing is configurable per product and is applied server-side during checkout. The browser's cart total is an estimate, not authoritative. Shipping and GST can be configured from Admin → Settings; configure the actual shipping zones, fulfilment provider and applicable GST/tax rules before launch. The order flow requires an authenticated customer and a saved design associated with the selected product.
 
 Razorpay payment confirmation is verified against provider payment details and webhook events are persisted for idempotent handling. Before taking live payments, complete the provider account setup and perform test-mode payment, failure, duplicate webhook, inventory contention and reconciliation tests.
 
@@ -59,7 +60,7 @@ The codebase is an implementation foundation, not a claim that the store is prod
 1. Configure Supabase, apply migrations, seed real catalogue imagery/prices/variants, and test RLS with anon, customer and admin accounts.
 2. Configure Razorpay test keys/webhook, validate successful and failed payment paths, and only then switch to live credentials.
 3. Define shipping rates/zones, GST/tax rules, invoice requirements, fulfilment/label/tracking integration and return/refund procedures.
-4. Configure transactional email for verification, order confirmation, payment/dispatch updates and quote follow-up.
+4. Configure transactional email for verification, order confirmation, payment/dispatch updates and quote follow-up. Newsletter subscriptions are stored, but campaign delivery and transactional email delivery are not implemented in this repository yet.
 5. Review print production specs (dimensions, DPI, bleed, safe area), artwork file sanitization/scanning, approval flow and print vendor handoff.
 6. Add and run automated unit/integration/e2e tests, accessibility checks, security review, rate limiting/abuse protection, backups, monitoring and deployment smoke tests.
 7. Confirm legal policies, contact/support channels, privacy/data retention and customer-facing terms.
