@@ -8,3 +8,6 @@
 
 
 .productionTable{min-width:900px}.productionDateInput{min-width:125px;border:1px solid #e1e6dc;background:#fff;padding:7px;font:9px 'DM Sans'}.productionNotesInput{width:220px;min-height:48px;resize:vertical;border:1px solid #e1e6dc;background:#fff;padding:7px;font:9px 'DM Sans';line-height:1.4}.productionTable td{vertical-align:middle}.productionTable .shipmentError{display:block;max-width:220px}
+
+
+.reviewTable{min-width:900px}.reviewTable td{vertical-align:middle}.reviewTable .productionNotesInput{width:230px}.reviewTable td:nth-child(3){max-width:220px;white-space:normal;line-height:1.5}
