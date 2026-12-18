@@ -10,7 +10,7 @@ This roadmap separates the committed UI foundation from functionality that still
 - [x] Product option selector for in-stock size/colour variants, stock, SKU and quantity-based estimates; fit-specific attributes remain unsupported.
 - [x] Saved designs and customer accounts (requires Supabase configuration).
 - [x] Persist saved design drafts and artwork for signed-in customers.
-- [ ] Persist cart across devices/sessions.
+- [x] Persist account cart across devices/sessions with browser-storage fallback (new migration must be applied).
 
 ## Phase 2 — Commerce backend
 - [x] Supabase schema foundation and RLS starting policies.
