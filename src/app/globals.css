@@ -78,3 +78,84 @@ button:disabled,[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .purchasePriceSummary small{font-size:8px;color:#8b9386}
 .purchaseDisabled{border:0;width:100%;opacity:.55;cursor:not-allowed;font:inherit}
 @media(max-width:420px){.purchaseVariantGrid{grid-template-columns:1fr}}
+
+/* Playful storefront motion and browse widgets */
+html{--scroll-progress:0}
+body:before{content:"";position:fixed;inset:0 auto auto 0;width:100%;height:3px;background:linear-gradient(90deg,#FF684F 0%,#D8F06B 48%,#5148E5 100%);transform:scaleX(var(--scroll-progress));transform-origin:left center;z-index:99;pointer-events:none}
+.motion-ready .scrollReveal{opacity:0;transform:translate3d(0,34px,0) scale(.985);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1)}
+.motion-ready .scrollReveal.isVisible{opacity:1;transform:translate3d(0,0,0) scale(1)}
+.heroImageWrap{position:relative}
+.heroImageWrap:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#5148e51a,transparent 55%,#ff684f30);pointer-events:none}
+.heroImageWrap img{animation:heroDrift 16s ease-in-out infinite alternate;transform-origin:center}
+.heroVisual:before{content:"";position:absolute;width:90px;height:90px;border:1px solid #ff684f88;border-radius:50%;right:-36px;top:-22px;animation:orbitSlow 18s linear infinite}
+.floatingTag{animation:tagBob 5.2s ease-in-out infinite}
+.heroStamp{animation:stampBob 6.2s ease-in-out infinite}
+.productCard{transform:translateZ(0);transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .4s}
+.productCard:hover{transform:translateY(-9px) rotateX(1.2deg);box-shadow:0 24px 55px #211e3518}
+.productImage img{transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .5s}
+.productCard:hover .productImage img{transform:scale(1.075) rotate(-1.2deg);filter:saturate(1.08)}
+.productCard:nth-child(3n+2){transition-delay:.06s}
+.brandTicker{overflow:hidden;background:#211e35;color:#fff8ef;padding:15px 0;position:relative}
+.brandTickerTrack{width:max-content;animation:tickerSlide 34s linear infinite}
+.brandTickerTrack span{display:flex;align-items:center;gap:24px;font-size:10px;font-weight:700;letter-spacing:2.3px;white-space:nowrap}
+.brandTickerTrack b{color:#D8F06B;font-size:16px}
+.brandTicker:hover .brandTickerTrack{animation-play-state:paused}
+.momentSection{padding:90px 9% 96px;overflow:hidden;background:#fffefa}
+.momentHeading{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:30px}
+.momentHeading h2,.howIntro h2{font:clamp(36px,4vw,54px)/1.08 'Playfair Display';letter-spacing:-1.2px;margin:14px 0}
+.momentHeading h2 em,.howIntro h2 em{color:#FF684F;font-weight:500}
+.momentHeading p,.howIntro p{font-size:12px;color:#777;line-height:1.8}
+.momentAll,.howLink{display:inline-flex;align-items:center;gap:9px;font-size:10px;font-weight:700;border-bottom:1px solid #5148E5;padding:0 0 9px;color:#5148E5;white-space:nowrap}
+.momentGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.momentCard{min-width:0;text-align:left;padding:0;border:1px solid #e6e2ea;background:#fffefa;cursor:pointer;overflow:hidden;transition:transform .4s,box-shadow .4s}
+.momentCard:hover{transform:translateY(-8px) rotate(-.5deg);box-shadow:0 22px 45px #211e3517}
+.momentPhoto{display:block;position:relative;height:285px;overflow:hidden;background:#EEEAFE}
+.momentPhoto:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#211e3500 48%,#211e3544)}
+.momentPhoto img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.momentCard:hover .momentPhoto img{transform:scale(1.08) rotate(1.5deg)}
+.momentIndex{position:absolute;top:15px;left:15px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff8ef;color:#211e35;font-size:10px;font-weight:700}
+.momentArrow{position:absolute;right:15px;bottom:15px;z-index:1;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#211e35;background:#D8F06B;transition:transform .35s}
+.momentCard:hover .momentArrow{transform:rotate(45deg) scale(1.08)}
+.momentCopy{display:grid;gap:7px;padding:18px 19px 20px}
+.momentCopy small{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#777}
+.momentCopy strong{font:22px 'Playfair Display';color:#211e35}
+.momentCopy>span{margin-top:4px;display:flex;align-items:center;gap:7px;font-size:9px;font-weight:700;color:#5148E5}
+.momentCard-coral .momentIndex{background:#FF684F}
+.momentCard-lime .momentIndex{background:#D8F06B}
+.howSection{padding:94px 9%;background:#EEEAFE;display:grid;grid-template-columns:.9fr 1.25fr;gap:7%;align-items:center;position:relative;overflow:hidden}
+.howSection:after{content:"";position:absolute;right:-90px;top:-120px;width:280px;height:280px;border:1px solid #5148e533;border-radius:50%;box-shadow:0 0 0 28px #5148e50a,0 0 0 58px #5148e50a;pointer-events:none}
+.howIntro{position:relative;z-index:1}
+.howIntro p{max-width:350px;margin:19px 0 24px}
+.howSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:relative;z-index:1}
+.howStep{min-height:240px;padding:17px;background:#fffefa;border:1px solid #ffffff;position:relative;transition:transform .35s,box-shadow .35s}
+.howStep:hover{transform:translateY(-8px) rotate(1deg);box-shadow:0 18px 34px #211e3517}
+.stepNo{font-size:9px;font-weight:700;color:#5148E5;letter-spacing:1px}
+.stepVisual{height:112px;margin:8px 0 13px;display:grid;place-items:center;position:relative;overflow:hidden}
+.stepUpload{background:#fff1e8;color:#FF684F}
+.stepUpload i{position:absolute;right:28%;top:20%;font-size:22px;color:#5148E5;animation:twinkle 2.2s ease-in-out infinite}
+.stepDesign{background:#eeebff;color:#5148E5}
+.stepDesign>span{font:32px 'Playfair Display'}
+.stepDesign>span span{font-size:15px;color:#FF684F}
+.stepDesign i{position:absolute;right:24%;top:20%;font-size:20px;color:#FF684F;animation:twinkle 2.6s ease-in-out infinite}
+.stepPreview{background:#eff7d1}
+.tinyShirt{width:63px;height:72px;background:#5148E5;color:#D8F06B;display:grid;place-items:center;clip-path:polygon(25% 0,40% 10%,60% 10%,75% 0,100% 22%,84% 41%,75% 32%,75% 100%,25% 100%,25% 32%,16% 41%,0 22%);font-size:20px}
+.previewBubble{position:absolute;right:8px;bottom:12px;background:#fffefa;padding:6px 8px;border-radius:12px;font-size:8px;box-shadow:0 5px 16px #211e3514}
+.howStep>b,.howStep>small{display:block}
+.howStep>b{font:15px 'Playfair Display';color:#211e35}
+.howStep>small{font-size:9px;line-height:1.6;color:#777;margin-top:7px}
+.customArt{overflow:hidden}
+.customArt:before,.customArt:after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;background:#D8F06B;opacity:.8;top:11%;left:16%;animation:floatSoft 7s ease-in-out infinite}
+.customArt:after{width:38px;height:38px;background:#FF684F;top:auto;left:auto;right:14%;bottom:16%;animation-delay:-2s}
+.shirtMock{position:relative;z-index:1;filter:drop-shadow(0 16px 18px #211e3520);animation:shirtFloat 6s ease-in-out infinite}
+.customNote{z-index:2}
+@keyframes tickerSlide{to{transform:translateX(-50%)}}
+@keyframes heroDrift{from{transform:scale(1.02) translate3d(-.5%,0,0)}to{transform:scale(1.09) translate3d(.8%,-.4%,0)}}
+@keyframes tagBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes stampBob{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(4deg) translateY(-7px)}}
+@keyframes shirtFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+@keyframes floatSoft{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(9px,-14px,0)}}
+@keyframes orbitSlow{to{transform:rotate(360deg)}}
+@keyframes twinkle{0%,100%{transform:scale(.9) rotate(0);opacity:.7}50%{transform:scale(1.2) rotate(16deg);opacity:1}}
+@media(max-width:900px){.momentSection,.howSection{padding:68px 6%}.howSection{grid-template-columns:1fr;gap:25px}.howSteps{max-width:700px;width:100%;margin-inline:auto}.momentPhoto{height:230px}}
+@media(max-width:650px){.momentSection,.howSection{padding:58px 20px}.momentHeading{align-items:flex-start;flex-direction:column;gap:10px}.momentGrid{grid-template-columns:1fr;gap:14px}.momentCard{display:grid;grid-template-columns:42% 1fr;align-items:stretch}.momentPhoto{height:100%;min-height:170px}.momentCopy{align-content:center;padding:14px}.momentCopy strong{font-size:19px}.howSteps{grid-template-columns:1fr;gap:10px}.howStep{min-height:0;display:grid;grid-template-columns:34px 72px 1fr;align-items:center;column-gap:10px;padding:12px}.stepNo{grid-row:span 2}.stepVisual{height:65px;margin:0;grid-row:span 2}.howStep>b{align-self:end}.howStep>small{align-self:start}.howIntro h2{font-size:42px}.momentPhoto:after{background:linear-gradient(180deg,#211e3500 35%,#211e3544)}}
+@media(prefers-reduced-motion:reduce){.motion-ready .scrollReveal{opacity:1;transform:none}.brandTickerTrack,.heroImageWrap img,.heroVisual:before,.floatingTag,.heroStamp,.shirtMock,.customArt:before,.customArt:after{animation:none!important}}
