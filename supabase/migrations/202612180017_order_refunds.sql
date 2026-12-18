@@ -33,6 +33,14 @@ begin
  end if;
  select * into v_order from public.orders where id=p_order_id for update;
  if not found then raise exception 'Order not found.' using errcode='P0002';end if;
+ -- Recheck the request key after serializing on the order row to make concurrent retries converge.
+ select * into v_existing from public.order_refunds where idempotency_key=p_idempotency_key;
+ if found then
+  if v_existing.order_id<>p_order_id or v_existing.amount_paise<>p_amount_paise or v_existing.reason<>left(trim(p_reason),500) then
+   raise exception 'Idempotency key was already used with a different refund request.' using errcode='22023';
+  end if;
+  return v_existing.id;
+ end if;
  if v_order.payment_status<>'paid' or v_order.payment_reference is null then
   raise exception 'Only captured, not-yet-fully-refunded payments can be refunded.' using errcode='P0001';
  end if;
