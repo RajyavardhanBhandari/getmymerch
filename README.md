@@ -37,6 +37,7 @@ Open http://localhost:3000. The storefront can render in preview mode without Su
 - Pricing edits use a database RPC to replace tier records atomically.
 - Paginated searchable order history with CSV export, shipment/internal-note edits, audit trail and newsletter subscriber directory/CSV export.
 - Transactional email outbox monitoring with retry controls for queued/failed order confirmation messages.
+- Full and partial Razorpay refunds with a durable ledger, request idempotency and provider-webhook reconciliation.
 
 ## Required integrations and environment
 
