@@ -105,17 +105,26 @@ export default function StudioPage(){
  };
  useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("resumeDraft")!=="1")return;const pending=window.sessionStorage.getItem("gmm-pending-draft");if(!pending)return;window.sessionStorage.removeItem("gmm-pending-draft");try{const payload=JSON.parse(pending) as Record<string,any>;setSaving(true);fetch("/api/designs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(async r=>{const data=await r.json();if(!r.ok)throw new Error(data.error||"Unable to restore the draft.");tell("Design draft saved to your account.")}).catch(e=>tell(e instanceof Error?e.message:"Draft restore failed.")).finally(()=>setSaving(false))}catch{tell("A pending design draft could not be restored.")}},[]);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.get("resume")!=="1")return;const pending=window.sessionStorage.getItem("gmm-pending-design");if(!pending)return;window.sessionStorage.removeItem("gmm-pending-design");try{const payload=JSON.parse(pending) as Record<string,any>;setSaving(true);fetch("/api/designs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(async r=>{const data=await r.json();if(!r.ok)throw new Error(data.error||"Unable to restore design.");addCartItem(payload,data.design.id)}).catch(e=>tell(e instanceof Error?e.message:"Design restore failed.")).finally(()=>setSaving(false))}catch{tell("A pending design could not be restored.")}},[]);
- const exportSvg=()=>{
-  const artwork=layers.filter(l=>l.visible&&l.side===side).map(l=>{
-   const x=l.x*6,y=l.y*7.2,w=l.width*6,rot=l.rotation;
-   if(l.type==="image"&&l.src)return '<image href="'+l.src+'" x="'+(x-w/2)+'" y="'+(y-120)+'" width="'+w+'" height="240" preserveAspectRatio="'+(l.crop?"xMidYMid slice":"xMidYMid meet")+'" opacity="'+(l.opacity/100)+'" transform="rotate('+rot+' '+x+' '+y+')"/>';
-   if(l.type==="text"){const safe=(l.text||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]||c));return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="'+l.fontFamily+'" font-size="'+((l.fontSize||30)*3)+'" font-weight="'+(l.bold?"700":"400")+'" fill="'+l.color+'" opacity="'+(l.opacity/100)+'" transform="rotate('+rot+' '+x+' '+y+')">'+safe+'</text>';}
-   if(l.type==="shape")return '<rect x="'+(x-w/2)+'" y="'+(y-8)+'" width="'+w+'" height="'+(l.shape==="line"?8:w)+'" rx="'+(l.shape==="round-rect"?50:3)+'" fill="'+l.color+'" opacity="'+(l.opacity/100)+'" transform="rotate('+rot+' '+x+' '+y+')"/>';
-   if(l.type==="icon")return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+w+'" fill="'+l.color+'" opacity="'+(l.opacity/100)+'">✦</text>';
-   return "";
-  }).join("\n");
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3600" viewBox="0 0 600 720">'+artwork+'</svg>';
-  const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="getmymerch-design-"+side+".svg";a.click();URL.revokeObjectURL(url);tell("Transparent artwork SVG exported. Mockup garment is not included in the print file.");
+ const exportSvg=async()=>{
+  const escapeXml=(value:string)=>value.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]||c));
+  const asDataUrl=async(src:string)=>{
+   if(src.startsWith("data:"))return src;
+   const response=await fetch(src);if(!response.ok)throw new Error("Artwork could not be downloaded.");
+   const blob=await response.blob();
+   return await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Artwork could not be embedded."));reader.readAsDataURL(blob)});
+  };
+  try{
+   const artwork=(await Promise.all(layers.filter(l=>l.visible&&l.side===side).map(async l=>{
+    const x=l.x*6,y=l.y*7.2,w=l.width*6,rot=l.rotation,opacity=l.opacity/100;
+    if(l.type==="image"&&l.src){const src=escapeXml(await asDataUrl(l.src));return '<image href="'+src+'" x="'+(x-w/2)+'" y="'+(y-120)+'" width="'+w+'" height="240" preserveAspectRatio="'+(l.crop?"xMidYMid slice":"xMidYMid meet")+'" opacity="'+opacity+'" transform="rotate('+rot+' '+x+' '+y+')"/>';}
+    if(l.type==="text"){const safe=escapeXml(l.text||"");return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="'+escapeXml(l.fontFamily||"Arial")+'" font-size="'+((l.fontSize||30)*3)+'" font-weight="'+(l.bold?"700":"400")+'" fill="'+escapeXml(l.color||"#20251f")+'" opacity="'+opacity+'" transform="rotate('+rot+' '+x+' '+y+')">'+safe+'</text>';}
+    if(l.type==="shape")return '<rect x="'+(x-w/2)+'" y="'+(y-8)+'" width="'+w+'" height="'+(l.shape==="line"?8:w)+'" rx="'+(l.shape==="round-rect"?50:3)+'" fill="'+escapeXml(l.color||"#d9a94f")+'" opacity="'+opacity+'" transform="rotate('+rot+' '+x+' '+y+')"/>';
+    if(l.type==="icon")return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+w+'" fill="'+escapeXml(l.color||"#d9a94f")+'" opacity="'+opacity+'">✦</text>';
+    return "";
+   }))).join("\n");
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3600" viewBox="0 0 600 720">'+artwork+'</svg>';
+   const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="getmymerch-design-"+side+".svg";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);tell("Artwork SVG exported. Confirm final print dimensions with your printer.");
+  }catch(error){console.error("design_export_failed",error);tell(error instanceof Error?error.message:"Could not export artwork.");}
  };
  return <div className="studioShell">
   <header className="studioTop"><Link href="/" className="studioBack">← <span>Back to store</span></Link><div className="studioBrand"><span className="studioBrandMark">gm✳</span> Design Studio <span className="studioVersion">BETA</span></div><div className="studioTopActions"><button className="studioUndo" onClick={saveDraft} disabled={saving||!layers.length}>Save draft</button><button className="studioUndo" onClick={()=>{setLayers([]);setSelected(null)}}>Reset design</button><button className="studioExport" onClick={exportSvg} disabled={!layers.length}><ArrowDownToLine size={15}/> Export artwork</button></div></header>
