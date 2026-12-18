@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { razorpayAuthHeader, verifyHmac } from "@/lib/payments/razorpay";
+import {queueOrderConfirmation} from "@/lib/email/order-confirmation";
 export const runtime="nodejs";
 export async function POST(request:NextRequest){
  try{
@@ -22,6 +23,7 @@ export async function POST(request:NextRequest){
   if(!paymentResponse.ok||payment.order_id!==orderId||payment.status!=="captured"||payment.amount!==order.total_paise)return NextResponse.json({error:"Payment is not captured or the paid amount does not match the order. Please contact support."},{status:409});
   const {data:confirmedId,error:updateError}=await db.rpc("confirm_order_payment",{p_payment_order_id:orderId,p_payment_id:paymentId,p_amount_paise:payment.amount});
   if(updateError||!confirmedId)return NextResponse.json({error:"Payment was verified but inventory confirmation needs support review. Do not pay again."},{status:500});
+  await queueOrderConfirmation(String(confirmedId));
   return NextResponse.json({verified:true,order_id:confirmedId});
  }catch(error){console.error("checkout_verify_failed",error);return NextResponse.json({error:"Unable to verify payment."},{status:500})}
 }
