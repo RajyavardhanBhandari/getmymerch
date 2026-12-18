@@ -44,6 +44,7 @@ See `.env.example`. Configure these in local environment and deployment secret s
 - Supabase project URL and browser publishable/anon key (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` or fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 - Supabase server secret/service-role key (`SUPABASE_SECRET_KEY` or fallback `SUPABASE_SERVICE_ROLE_KEY`) for privileged server operations.
 - Razorpay key ID, key secret and webhook secret.
+- Resend API key and verified sender (`RESEND_API_KEY`, `EMAIL_FROM`) for queued order confirmation emails.
 - Apply all SQL migrations in `supabase/migrations` in filename order.
 - Set up Supabase Auth redirect URLs, private customer-artwork storage bucket and appropriate policies.
 - Promote the intended store owner account to admin only through trusted SQL/admin tooling. Never expose public admin role assignment.
@@ -60,7 +61,7 @@ The codebase is an implementation foundation, not a claim that the store is prod
 1. Configure Supabase, apply migrations, seed real catalogue imagery/prices/variants, and test RLS with anon, customer and admin accounts.
 2. Configure Razorpay test keys/webhook, validate successful and failed payment paths, and only then switch to live credentials.
 3. Define shipping rates/zones, GST/tax rules, invoice requirements, fulfilment/label/tracking integration and return/refund procedures.
-4. Configure transactional email for verification, order confirmation, payment/dispatch updates and quote follow-up. Newsletter subscriptions are stored, but campaign delivery and transactional email delivery are not implemented in this repository yet.
+4. Configure a verified Resend sender for queued, idempotent order-confirmation emails. Email verification, dispatch updates, quote follow-up and newsletter campaign delivery still need their own templates and workflows.
 5. Review print production specs (dimensions, DPI, bleed, safe area), artwork file sanitization/scanning, approval flow and print vendor handoff.
 6. Add and run automated unit/integration/e2e tests, accessibility checks, security review, rate limiting/abuse protection, backups, monitoring and deployment smoke tests.
 7. Confirm legal policies, contact/support channels, privacy/data retention and customer-facing terms.
