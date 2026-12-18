@@ -33,6 +33,7 @@ export async function GET(){
   const revenue=paidTotals.flat().reduce((sum,o)=>sum+Number(o.total_paise||0),0);
   const lowStockVariants=variantStock.flat().filter(v=>Number(v.stock_on_hand)-Number(v.stock_reserved)<10).length;
   return NextResponse.json({
+   integrations:{supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)&&(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY)),razorpay_checkout:Boolean(process.env.RAZORPAY_KEY_ID&&process.env.RAZORPAY_KEY_SECRET),razorpay_webhook:Boolean(process.env.RAZORPAY_WEBHOOK_SECRET),transactional_email:Boolean(process.env.RESEND_API_KEY&&process.env.EMAIL_FROM)},
    metrics:{gross_sales_paise:revenue,paid_orders:paidCountResult.count||0,total_orders:ordersCountResult.count||0,customers:customersCountResult.count||0,active_products:activeProductsCountResult.count||0,low_stock_variants:lowStockVariants,pending_quotes:pendingQuotesCountResult.count||0,pending_design_reviews:pendingDesignReviewsCountResult.count||0,production_jobs:productionJobsCountResult.count||0},
    orders,products,quotes:quotesResult.data||[],designReviews:designsResult.data||[],productionJobs:jobsResult.data||[],customers:customersResult.data||[],auditLogs:auditLogsResult.data||[],settings:settingsResult.data?.value||{flat_shipping_paise:0,free_shipping_threshold_paise:0,gst_percent:0,prices_include_tax:false}
   });
