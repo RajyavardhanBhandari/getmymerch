@@ -15,7 +15,7 @@ Open http://localhost:3000. The storefront can render in preview mode without Su
 ## Platform capabilities
 
 ### Storefront and design studio
-- Responsive product catalogue, category navigation, product details and quantity-aware price estimates.
+- Responsive product catalogue, category navigation, SEO-friendly product detail pages and quantity-aware price estimates.
 - Apparel/product variants and configurable quantity price breaks.
 - Custom artwork studio with image/text/shape layers, front/back sides, garment color, upload and design save/reopen flows.
 - Cart with quantity editing and saved-design linkage.
@@ -31,11 +31,12 @@ Open http://localhost:3000. The storefront can render in preview mode without Su
 
 ### Admin operations
 - Database-backed overview of orders, products, inventory, customers, quote requests, artwork reviews and production jobs.
-- Product creation and archiving, product variants/stock updates, base pricing and quantity-tier pricing management.
+- Product creation/editing (details, imagery, SKU, featured status), adding size/colour variants, variant stock updates, base pricing and quantity-tier pricing management.
 - Order status updates, shipment carrier/tracking data and internal notes; quote status/value handling; artwork review decisions; and production status/notes.
 - Admin authorization is enforced server-side against the profile role; changes are audit logged where implemented.
 - Pricing edits use a database RPC to replace tier records atomically.
-- Newsletter subscriber directory and CSV export; subscriptions are stored under RLS and can be viewed only by admins.
+- Paginated searchable order history with CSV export, shipment/internal-note edits, audit trail and newsletter subscriber directory/CSV export.
+- Transactional email outbox monitoring with retry controls for queued/failed order confirmation messages.
 
 ## Required integrations and environment
 
