@@ -25,7 +25,7 @@ export default function ProductPurchasePanel({product}:Props){
   <label className="purchaseQuantity">Quantity<input type="number" min="1" max="500" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(500,Number(e.target.value)||1)))}/></label>
   <div className="purchasePriceSummary"><span>Estimated total · {quantity} {quantity===1?"piece":"pieces"}</span><strong>{money(unitPrice*quantity)}</strong><small>{money(unitPrice)} per piece{activeTier?" · bulk rate applied":""}</small></div>
   {tiers.length>0&&<div className="productQuantityTiers"><b>Bulk pricing</b>{tiers.map((t,i)=><div key={i}><span>{t.min_quantity}–{t.max_quantity??"∞"} pieces{t.variant_id?" · selected option":""}</span><strong>{money(t.unit_price_paise)} / piece</strong></div>)}</div>}
-  <Link aria-disabled={!variantId} href={studioHref} className="productDetailPrimary">Personalise this product <Palette size={16}/></Link>
+  {variantId?<Link href={studioHref} className="productDetailPrimary">Personalise this product <Palette size={16}/></Link>:<button className="productDetailPrimary purchaseDisabled" disabled>Currently unavailable</button>}
   <Link href="/bulk-order" className="productDetailSecondary">Need a bulk or corporate quote? <ArrowRight size={14}/></Link>
  </div>
 }
