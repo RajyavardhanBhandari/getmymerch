@@ -9,7 +9,8 @@ This roadmap separates the committed UI foundation from functionality that still
 - [x] Quantity estimator and local cart.
 - [x] Product variant selector for available size/colour options with stock-aware quantity pricing; fit-specific options and variant SKU display remain to be added.
 - [x] Saved designs and customer accounts (requires Supabase configuration).
-- [x] Persist saved design drafts and artwork for signed-in customers.\n- [ ] Persist cart across devices/sessions.
+- [x] Persist saved design drafts and artwork for signed-in customers.
+- [ ] Persist cart across devices/sessions.
 
 ## Phase 2 — Commerce backend
 - [x] Supabase schema foundation and RLS starting policies.
