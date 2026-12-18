@@ -25,21 +25,21 @@ This roadmap separates the committed UI foundation from functionality that still
 
 ## Phase 3 — Design studio
 - [x] Artwork upload preview and basic quantity pricing UI.
-- [ ] Editable front/back print area with snap guides and placement presets (generic zones; product-specific constraints remain).
+- [x] Editable front/back print area with snap guides and placement presets (generic zones; product-specific constraints remain).
 - [x] Text, font, colour, sizing, rotation, visibility and layer controls.
-- [ ] Variant-aware garment mockups and print area constraints.
+- [ ] Basic variant colour and garment-type mockups exist; accurate product imagery and print-area constraints remain.
 - [x] Save editable drafts and uploaded artwork in private customer storage (requires Supabase configuration).
-- [ ] Generate print-ready high-resolution files and production proofs.
-- [ ] Admin proof approval and design revision workflow.
+- [ ] Generic SVG artwork export exists; calibrated print-ready files and production proofs remain.
+- [x] Basic admin artwork review decisions; proof versions and customer revision workflow remain.
 
 ## Phase 4 — Admin operations
-- [x] Overview, orders, products, inventory, customers and settings UI (demo data).
-- [ ] Authenticated admin routes and API role enforcement.
-- [ ] Database-backed catalogue CRUD and media management.
-- [ ] Order processing, payment reconciliation and shipment tracking.
-- [ ] Stock adjustments, low-stock alerts and audit trail.
-- [ ] Customer support, cancellations, refunds and discount/promo rules.
-- [ ] Sales reporting, exports and admin activity logs.
+- [x] Database-backed overview, orders, products, inventory, customers, quotes and settings UI (service configuration required).
+- [x] Authenticated admin pages and role checks on admin APIs (RLS and identity verification remain).
+- [x] Database-backed product/variant CRUD and imagery URL management; managed media upload remains.
+- [x] Order status, shipment tracking and payment/refund reconciliation foundations (carrier integration remains).
+- [x] Stock updates, low-stock dashboard indicators and audit logging; alert delivery remains.
+- [x] Refund and discount-code foundations; support queue and published cancellation/returns procedures remain.
+- [x] Order/customer exports and searchable audit log; advanced sales analytics remain.
 
 ## Phase 5 — Reliability and launch
 - [x] CI lint, type-check and production build. Unit and end-to-end test suites remain to be added.
