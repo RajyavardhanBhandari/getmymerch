@@ -32,3 +32,23 @@ button:disabled,[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+
+.orderConfirmationPage{min-height:100vh;background:#f8f6ef;color:#26352a;padding-bottom:70px}
+.orderConfirmationHeader{height:72px;display:flex;align-items:center;padding:0 7%;background:#fffefa;border-bottom:1px solid #e5e1d7}
+.orderConfirmationCard{max-width:620px;margin:55px auto 0;padding:48px 52px;background:#fffefa;border:1px solid #e8e4da;text-align:center}
+.orderConfirmationIcon{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;margin:0 auto 24px;background:#e8efe5;color:#456b4b}
+.orderConfirmationCard>.authEyebrow{color:#7b8a73;letter-spacing:2px;font-size:9px}
+.orderConfirmationCard h1{font:clamp(38px,6vw,54px)/1.08 'Playfair Display',serif;letter-spacing:-1.4px;margin:16px 0 18px}
+.orderConfirmationCard h1 em{color:#9a8055;font-weight:500}
+.orderConfirmationLead{font-size:12px;line-height:1.9;color:#7b8276;max-width:440px;margin:0 auto}
+.orderConfirmationNumber{margin:28px auto 0;padding:16px 18px;background:#f6f4ed;border:1px dashed #d6d1c4;display:flex;align-items:center;justify-content:space-between;gap:15px;max-width:380px}
+.orderConfirmationNumber span{font-size:9px;letter-spacing:1.5px;color:#838a7c}
+.orderConfirmationNumber strong{font:20px 'Playfair Display',serif;color:#304636}
+.orderConfirmationSteps{margin:30px 0 0;padding:20px 0;border-top:1px solid #e8e5dc;border-bottom:1px solid #e8e5dc;text-align:left;display:grid;gap:18px}
+.orderConfirmationSteps>div{display:flex;align-items:flex-start;gap:12px;color:#71806d}
+.orderConfirmationSteps span b,.orderConfirmationSteps span small{display:block}
+.orderConfirmationSteps span b{font-size:11px;color:#38483a}
+.orderConfirmationSteps span small{font-size:10px;color:#858c80;line-height:1.6;margin-top:4px}
+.orderConfirmationActions{display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin-top:28px}
+@media(max-width:650px){.orderConfirmationHeader{padding:0 18px}.orderConfirmationCard{margin:24px 14px 0;padding:34px 22px}.orderConfirmationNumber{align-items:flex-start;flex-direction:column}.orderConfirmationActions{gap:14px}}
