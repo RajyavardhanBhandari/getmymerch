@@ -8,6 +8,7 @@ create table if not exists public.order_refunds (
   status text not null default 'requested' check (status in ('requested','processed','failed')),
   provider_refund_id text unique,
   provider_payload jsonb not null default '{}'::jsonb,
+  last_error text,
   requested_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
