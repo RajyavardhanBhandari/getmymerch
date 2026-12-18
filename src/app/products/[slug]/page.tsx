@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
-import {ArrowLeft,ArrowRight,PackageCheck,Palette,ShieldCheck,Truck} from "lucide-react";
+import {ArrowLeft,ArrowRight,PackageCheck,ShieldCheck,Truck} from "lucide-react";
 import {createClient} from "@/lib/supabase/server";
 import ProductGallery from "./ProductGallery";
 import ProductPurchasePanel from "./ProductPurchasePanel";
