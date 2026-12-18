@@ -26,11 +26,11 @@ create policy "Customers add to own cart"
     (select auth.uid()) = user_id
     and exists (
       select 1 from public.designs d
-      where d.id = design_id and d.user_id = user_id and d.product_id = product_id
+      where d.id = customer_cart_items.design_id and d.user_id = customer_cart_items.user_id and d.product_id = customer_cart_items.product_id
     )
     and exists (
       select 1 from public.product_variants v
-      where v.id = variant_id and v.product_id = product_id and v.is_active
+      where v.id = customer_cart_items.variant_id and v.product_id = customer_cart_items.product_id and v.is_active
     )
   );
 
