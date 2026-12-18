@@ -10,9 +10,9 @@ export async function GET(_request:NextRequest,{params}:{params:Promise<{id:stri
  const [ordersResult,countResult,paidResult]=await Promise.all([
   supabase.from("orders").select("id,order_number,status,payment_status,total_paise,placed_at,carrier_name,tracking_number,tracking_url,order_items(id,product_name,variant_label,quantity,unit_price_paise,line_total_paise)").eq("user_id",id).order("placed_at",{ascending:false}).limit(100),
   supabase.from("orders").select("id",{count:"exact",head:true}).eq("user_id",id),
-  supabase.from("orders").select("total_paise",{count:"exact"}).eq("user_id",id).eq("payment_status","paid").range(0,9999)
+  supabase.from("orders").select("total_paise",{count:"exact"}).eq("user_id",id).eq("payment_status","paid").range(0,999)
  ]);
  if(ordersResult.error||countResult.error||paidResult.error){console.error("admin_customer_orders_read_failed",ordersResult.error||countResult.error||paidResult.error);return NextResponse.json({error:"Unable to load customer order history."},{status:503})}
- const lifetimeValue=(paidResult.data||[]).reduce((sum,o)=>sum+Number(o.total_paise||0),0);
+ const paidPages=Math.ceil((paidResult.count||0)/1000);const additionalPaidRows=await Promise.all(Array.from({length:Math.max(0,paidPages-1)},async(_,page)=>{const result=await supabase.from("orders").select("total_paise").eq("user_id",id).eq("payment_status","paid").range((page+1)*1000,(page+1)*1000+999);if(result.error)throw result.error;return result.data||[]}));const lifetimeValue=[...(paidResult.data||[]),...additionalPaidRows.flat()].reduce((sum,o)=>sum+Number(o.total_paise||0),0);
  return NextResponse.json({customer,orders:ordersResult.data||[],metrics:{total_orders:countResult.count||0,paid_orders:paidResult.count||0,lifetime_value_paise:lifetimeValue}});
 }
