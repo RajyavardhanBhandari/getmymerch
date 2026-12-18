@@ -8,7 +8,7 @@ This roadmap separates the committed UI foundation from functionality that still
 - [x] Artwork upload and placement preview (local-only prototype).
 - [x] Quantity estimator and local cart.
 - [ ] Product variant selector: size, colour, fit and SKU.
-- [ ] Saved designs and customer accounts.
+- [x] Saved designs and customer accounts (requires Supabase configuration).
 - [ ] Persist cart and designs.
 
 ## Phase 2 — Commerce backend
@@ -24,10 +24,10 @@ This roadmap separates the committed UI foundation from functionality that still
 
 ## Phase 3 — Design studio
 - [x] Artwork upload preview and basic quantity pricing UI.
-- [ ] Editable front/back/left-chest print zones with snap guides.
-- [ ] Text, font, colour, sizing, rotation and layer controls.
+- [ ] Editable front/back print area with snap guides and placement presets (generic zones; product-specific constraints remain).
+- [x] Text, font, colour, sizing, rotation, visibility and layer controls.
 - [ ] Variant-aware garment mockups and print area constraints.
-- [ ] Persist editor state and original assets in private storage.
+- [x] Save editable drafts and uploaded artwork in private customer storage (requires Supabase configuration).
 - [ ] Generate print-ready high-resolution files and production proofs.
 - [ ] Admin proof approval and design revision workflow.
 
