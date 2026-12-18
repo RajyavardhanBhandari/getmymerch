@@ -11,3 +11,6 @@
 
 
 .reviewTable{min-width:900px}.reviewTable td{vertical-align:middle}.reviewTable .productionNotesInput{width:230px}.reviewTable td:nth-child(3){max-width:220px;white-space:normal;line-height:1.5}
+
+
+.integrationReadiness{margin:18px 0 22px;padding:16px;background:#f5f6f1;border:1px solid #e6e9e1}.integrationReadiness h3{font:17px 'Playfair Display',serif;margin:0 0 12px}.integrationReadinessGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.integrationReadinessItem{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;padding:11px 12px;border:1px solid #e7e9e2;font-size:9px}.integrationReadinessItem strong{font-size:8px;white-space:nowrap}.integrationReady{color:#5f8562}.integrationMissing{color:#b17c4d}.integrationReadiness>small{display:block;margin-top:10px;font-size:8px;color:#92988e}@media(max-width:560px){.integrationReadinessGrid{grid-template-columns:1fr}}
