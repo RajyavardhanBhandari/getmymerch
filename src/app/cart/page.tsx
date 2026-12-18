@@ -50,7 +50,7 @@ export default function CartPage(){
     try{
      const verify=await fetch("/api/checkout/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payment)});
      const result=await verify.json();if(!verify.ok)throw new Error(result.error||"Payment verification is pending.");
-     localStorage.removeItem("gmm-cart");setItems([]);setSuccess("Payment confirmed. Your order #"+data.order_number+" has been placed.");setBusy(false);router.push("/account");
+     localStorage.removeItem("gmm-cart");setItems([]);setSuccess("Payment confirmed. Your order #"+data.order_number+" has been placed.");setBusy(false);router.push("/order-confirmation?order="+encodeURIComponent(String(data.order_number)));
     }catch(err){setError(err instanceof Error?err.message:"Unable to verify your payment.");setBusy(false)}
    }};
    const razorpay=new window.Razorpay(options);razorpay.open();
