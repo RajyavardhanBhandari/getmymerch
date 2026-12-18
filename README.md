@@ -35,7 +35,7 @@ Open http://localhost:3000. The storefront can render in preview mode without Su
 - Order status updates, shipment carrier/tracking data and internal notes; quote status/value handling; artwork review decisions; and production status/notes.
 - Admin authorization is enforced server-side against the profile role; changes are audit logged where implemented.
 - Pricing edits use a database RPC to replace tier records atomically.
-- Paginated searchable order history with CSV export, shipment/internal-note edits, audit trail and newsletter subscriber directory/CSV export.
+- Paginated searchable order history with CSV export, customer profiles with order history/lifetime value, quote request search, searchable paginated audit trail, and searchable/paginated newsletter subscribers with full-audience CSV export.
 - Transactional email outbox monitoring with retry controls for queued/failed order confirmation messages.
 - Full and partial Razorpay refunds with a durable ledger, request idempotency and provider-webhook reconciliation.
 
