@@ -26,7 +26,7 @@ declare v_order public.orders%rowtype;v_existing public.order_refunds%rowtype;v_
 begin
  select * into v_existing from public.order_refunds where idempotency_key=p_idempotency_key;
  if found then
-  if v_existing.order_id<>p_order_id or v_existing.amount_paise<>p_amount_paise then
+  if v_existing.order_id<>p_order_id or v_existing.amount_paise<>p_amount_paise or v_existing.reason<>left(trim(p_reason),500) then
    raise exception 'Idempotency key was already used with a different refund request.' using errcode='22023';
   end if;
   return v_existing.id;
