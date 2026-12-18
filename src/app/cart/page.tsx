@@ -12,8 +12,8 @@ export default function CartPage(){
  const[name,setName]=useState(""),[email,setEmail]=useState(""),[phone,setPhone]=useState(""),[address,setAddress]=useState(""),[city,setCity]=useState(""),[state,setState]=useState(""),[pin,setPin]=useState(""),[note,setNote]=useState("");
  const [pricing,setPricing]=useState({flat_shipping_paise:0,free_shipping_threshold_paise:0,gst_percent:0,prices_include_tax:false,currency:"INR"});
  const [couponInput,setCouponInput]=useState(""),[couponInfo,setCouponInfo]=useState<{id:string;code:string;discount_type:"percentage"|"fixed";discount_value:number;minimum_order_paise:number;maximum_discount_paise:number|null}|null>(null),[couponBusy,setCouponBusy]=useState(false),[couponMessage,setCouponMessage]=useState("");
- useEffect(()=>{try{const stored=JSON.parse(localStorage.getItem("gmm-cart")||"[]");if(Array.isArray(stored))setItems(stored)}catch{setItems([])}setLoaded(true)},[]);
- useEffect(()=>{localStorage.setItem("gmm-cart",JSON.stringify(items))},[items]);
+ useEffect(()=>{let active=true;async function restore(){let local:CartItem[]=[];try{const stored=JSON.parse(localStorage.getItem("gmm-cart")||"[]");if(Array.isArray(stored))local=stored}catch{}if(active)setItems(local);try{const response=await fetch("/api/cart",{cache:"no-store"});if(response.ok){const data=await response.json() as {items?:CartItem[]};const merged=new Map<string,CartItem>();for(const item of data.items||[])merged.set(item.design_id,item);for(const item of local)merged.set(item.design_id,item);if(active)setItems([...merged.values()])}}catch{}finally{if(active)setLoaded(true)}}void restore();return()=>{active=false}},[]);
+ useEffect(()=>{if(!loaded)return;localStorage.setItem("gmm-cart",JSON.stringify(items));const payload=items.map(i=>({product_id:i.product_id,variant_id:i.variant_id,design_id:i.design_id,quantity:i.quantity}));void fetch("/api/cart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:payload})}).then(async r=>{if(!r.ok)return;const d=await r.json() as {skipped?:string[]};if(d.skipped?.length)setItems(old=>old.filter(i=>!d.skipped?.includes(i.design_id)))}).catch(()=>{})},[items,loaded]);
  useEffect(()=>{let alive=true;fetch("/api/checkout/config",{cache:"no-store"}).then(async r=>r.json()).then(d=>{if(alive&&d?.pricing)setPricing(p=>({...p,...d.pricing}))}).catch(()=>{});return()=>{alive=false}},[]);
  const subtotal=useMemo(()=>items.reduce((n,i)=>n+unitPrice(i)*i.quantity,0),[items]);
  const subtotalPaise=Math.round(subtotal*100);
@@ -27,7 +27,7 @@ export default function CartPage(){
  const taxEstimate=Math.round(pricing.gst_percent>0?(pricing.prices_include_tax?discountedSubtotalPaise-discountedSubtotalPaise/(1+pricing.gst_percent/100):discountedSubtotalPaise*pricing.gst_percent/100):0);
  const totalEstimatePaise=discountedSubtotalPaise+shippingEstimate+(pricing.prices_include_tax?0:taxEstimate);
  const change=(id:string,delta:number)=>setItems(old=>old.map(i=>i.design_id===id?{...i,quantity:Math.max(1,Math.min(500,i.quantity+delta))}:i));
- const remove=(id:string)=>setItems(old=>old.filter(i=>i.design_id!==id));
+ const remove=(id:string)=>{setItems(old=>old.filter(i=>i.design_id!==id));void fetch("/api/cart?design_id="+encodeURIComponent(id),{method:"DELETE"}).catch(()=>{})};
  async function applyCoupon(){
   if(!couponInput.trim()){setCouponMessage("Enter a discount code.");return}
   setCouponBusy(true);setCouponMessage("");
@@ -50,7 +50,7 @@ export default function CartPage(){
     try{
      const verify=await fetch("/api/checkout/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payment)});
      const result=await verify.json();if(!verify.ok)throw new Error(result.error||"Payment verification is pending.");
-     localStorage.removeItem("gmm-cart");setItems([]);setSuccess("Payment confirmed. Your order #"+data.order_number+" has been placed.");setBusy(false);router.push("/order-confirmation?order="+encodeURIComponent(String(data.order_number)));
+     localStorage.removeItem("gmm-cart");void fetch("/api/cart",{method:"DELETE"}).catch(()=>{});setItems([]);setSuccess("Payment confirmed. Your order #"+data.order_number+" has been placed.");setBusy(false);router.push("/order-confirmation?order="+encodeURIComponent(String(data.order_number)));
     }catch(err){setError(err instanceof Error?err.message:"Unable to verify your payment.");setBusy(false)}
    }};
    const razorpay=new window.Razorpay(options);razorpay.open();
