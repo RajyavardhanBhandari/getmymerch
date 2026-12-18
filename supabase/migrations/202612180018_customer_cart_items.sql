@@ -22,13 +22,33 @@ create policy "Customers read own cart"
 drop policy if exists "Customers add to own cart" on public.customer_cart_items;
 create policy "Customers add to own cart"
   on public.customer_cart_items for insert
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.designs d
+      where d.id = design_id and d.user_id = user_id and d.product_id = product_id
+    )
+    and exists (
+      select 1 from public.product_variants v
+      where v.id = variant_id and v.product_id = product_id and v.is_active
+    )
+  );
 
 drop policy if exists "Customers update own cart" on public.customer_cart_items;
 create policy "Customers update own cart"
   on public.customer_cart_items for update
   using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.designs d
+      where d.id = design_id and d.user_id = user_id and d.product_id = product_id
+    )
+    and exists (
+      select 1 from public.product_variants v
+      where v.id = variant_id and v.product_id = product_id and v.is_active
+    )
+  );
 
 drop policy if exists "Customers remove from own cart" on public.customer_cart_items;
 create policy "Customers remove from own cart"
