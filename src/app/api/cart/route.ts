@@ -36,16 +36,16 @@ export async function POST(request:NextRequest){
    if(typeof item.product_id!=="string"||!idPattern.test(item.product_id)||typeof item.variant_id!=="string"||!idPattern.test(item.variant_id)||typeof item.design_id!=="string"||!idPattern.test(item.design_id)||!Number.isInteger(item.quantity)||Number(item.quantity)<1||Number(item.quantity)>500)return NextResponse.json({error:"A cart item has invalid product, variant, design or quantity."},{status:400});
    unique.set(item.design_id,{product_id:item.product_id,variant_id:item.variant_id,design_id:item.design_id,quantity:Number(item.quantity)});
   }
-  const rows:Record<string,unknown>[]=[];
+  const rows:Record<string,unknown>[]=[],skipped:string[]=[];
   for(const item of unique.values()){
    const {data:design,error:designError}=await supabase.from("designs").select("id,product_id").eq("id",item.design_id).eq("user_id",userId).maybeSingle();
-   if(designError||!design||design.product_id!==item.product_id)return NextResponse.json({error:"A saved design could not be verified for this account."},{status:409});
+   if(designError)throw designError;if(!design||design.product_id!==item.product_id){skipped.push(item.design_id);continue}
    const {data:variant,error:variantError}=await supabase.from("product_variants").select("id").eq("id",item.variant_id).eq("product_id",item.product_id).eq("is_active",true).maybeSingle();
-   if(variantError||!variant)return NextResponse.json({error:"A selected product option is unavailable."},{status:409});
+   if(variantError)throw variantError;if(!variant){skipped.push(item.design_id);continue}
    rows.push({...item,user_id:userId,updated_at:new Date().toISOString()});
   }
   if(rows.length){const {error}=await supabase.from("customer_cart_items").upsert(rows,{onConflict:"user_id,design_id"});if(error)throw error}
-  return NextResponse.json({saved:rows.length});
+  return NextResponse.json({saved:rows.length,skipped});
  }catch(error){console.error("cart_save_failed",error);return NextResponse.json({error:"Saved cart could not be updated."},{status:503})}
 }
 
