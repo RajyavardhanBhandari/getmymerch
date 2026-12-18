@@ -5,7 +5,7 @@ export async function GET(){
  const {supabase,authorized}=await requireAdmin();
  if(!authorized)return NextResponse.json({error:"Administrator access required."},{status:403});
  try{
-  const [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult,settingsResult,ordersCountResult,paidCountResult,customersCountResult]=await Promise.all([
+  const [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult,settingsResult,auditLogsResult,ordersCountResult,paidCountResult,customersCountResult]=await Promise.all([
    supabase.from("orders").select("id,order_number,user_id,customer_name,customer_email,customer_phone,status,payment_status,total_paise,carrier_name,tracking_number,tracking_url,shipped_at,delivered_at,placed_at,order_items(id,product_name,variant_label,quantity,unit_price_paise,line_total_paise)").order("placed_at",{ascending:false}).limit(100),
    supabase.from("products").select("id,name,slug,description,category,base_price_paise,sku,status,featured,images,product_variants(id,name,sku,size,color,price_delta_paise,stock_on_hand,stock_reserved,is_active),product_price_tiers(id,variant_id,min_quantity,max_quantity,unit_price_paise,label)").order("created_at",{ascending:false}).limit(200),
    supabase.from("quote_requests").select("id,user_id,company_name,contact_name,email,phone,request_type,items,quantity_estimate,target_delivery_date,budget_min_paise,budget_max_paise,notes,status,quoted_amount_paise,quote_valid_until,created_at").order("created_at",{ascending:false}).limit(100),
@@ -13,18 +13,19 @@ export async function GET(){
    supabase.from("production_jobs").select("id,job_number,order_id,status,target_dispatch_at,production_notes,created_at,orders(order_number,customer_name,customer_email)").order("created_at",{ascending:false}).limit(100),
    supabase.from("profiles").select("id,email,full_name,created_at").order("created_at",{ascending:false}).limit(500),
    supabase.from("store_settings").select("value").eq("key","checkout_pricing").maybeSingle(),
+   supabase.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,metadata,created_at,profiles(full_name,email)").order("created_at",{ascending:false}).limit(200),
    supabase.from("orders").select("id",{count:"exact",head:true}),
    supabase.from("orders").select("id",{count:"exact",head:true}).eq("payment_status","paid"),
    supabase.from("profiles").select("id",{count:"exact",head:true})
   ]);
-  for(const result of [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult,settingsResult,ordersCountResult,paidCountResult,customersCountResult])if(result.error)throw result.error;
+  for(const result of [ordersResult,productsResult,quotesResult,designsResult,jobsResult,customersResult,settingsResult,auditLogsResult,ordersCountResult,paidCountResult,customersCountResult])if(result.error)throw result.error;
   const orders=ordersResult.data||[],products=productsResult.data||[];
   const paidOrders=orders.filter(o=>o.payment_status==="paid");
   const revenue=paidOrders.reduce((sum,o)=>sum+Number(o.total_paise||0),0);
   const variants=products.flatMap(p=>p.product_variants||[]);
   return NextResponse.json({
    metrics:{gross_sales_paise:revenue,paid_orders:paidCountResult.count||0,total_orders:ordersCountResult.count||0,customers:customersCountResult.count||0,active_products:products.filter(p=>p.status==="active").length,low_stock_variants:variants.filter(v=>Number(v.stock_on_hand)-Number(v.stock_reserved)<10).length,pending_quotes:(quotesResult.data||[]).filter(q=>q.status==="submitted"||q.status==="reviewing").length,pending_design_reviews:(designsResult.data||[]).filter(d=>d.status==="pending").length},
-   orders,products,quotes:quotesResult.data||[],designReviews:designsResult.data||[],productionJobs:jobsResult.data||[],customers:customersResult.data||[],settings:settingsResult.data?.value||{flat_shipping_paise:0,free_shipping_threshold_paise:0,gst_percent:0,prices_include_tax:false}
+   orders,products,quotes:quotesResult.data||[],designReviews:designsResult.data||[],productionJobs:jobsResult.data||[],customers:customersResult.data||[],auditLogs:auditLogsResult.data||[],settings:settingsResult.data?.value||{flat_shipping_paise:0,free_shipping_threshold_paise:0,gst_percent:0,prices_include_tax:false}
   });
  }catch(error){console.error("admin_dashboard_failed",error);return NextResponse.json({error:"Unable to load admin data. Confirm that the latest database migrations have been applied."},{status:503})}
 }
