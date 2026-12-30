@@ -51,8 +51,8 @@ export function StudioTour() {
 }
 
 const Tile = ({ className, title, text, children }: { className: string; title: string; text: string; children: React.ReactNode }) => (
-  <li className={className}>
-    <div className="overflow-hidden rounded-panel bg-soft">{children}</div>
+  <li data-rise className={className}>
+    <div data-tilt className="tilt overflow-hidden rounded-panel bg-soft [--lean:7deg]">{children}</div>
     <h3 className="mt-4 text-xl">{title}</h3>
     <p className="mt-1 max-w-[52ch] text-quiet">{text}</p>
   </li>

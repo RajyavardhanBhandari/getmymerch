@@ -11,7 +11,7 @@ const Picture = ({ name, alt, className }: { name: string; alt: string; classNam
 export function KitBanner() {
   return (
     <section className="grid overflow-hidden bg-blue text-white md:grid-cols-[1.5fr_1fr]">
-      <Picture name="flatlay" alt="A T-shirt, cap, notebook, bottle, keychain and name badge carrying the GetMyMerch logo" className="aspect-[1.6] size-full object-cover" />
+      <div data-scroll className="overflow-hidden"><Picture name="flatlay" alt="A T-shirt, cap, notebook, bottle, keychain and name badge carrying the GetMyMerch logo" className="drift-y aspect-[1.6] size-full object-cover" /></div>
       <div className="self-center px-5 py-10 md:py-12 md:pr-12 md:pl-10 lg:pr-[max(3rem,calc((100vw-1240px)/2+2rem))]">
         <h2>One logo for the whole welcome kit</h2>
         <p className="mt-4 max-w-[40ch] text-lg">
@@ -32,9 +32,9 @@ export function SceneTiles() {
   return (
     <section className="wrap grid gap-10 py-16 md:grid-cols-2 md:gap-6 md:py-24">
       {TILES.map((t) => (
-        <div key={t.name} className="group relative">
-          <div className="overflow-hidden rounded-panel">
-            <Picture name={t.name} alt={t.alt} className="aspect-[1.35] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+        <div key={t.name} data-rise className="group relative">
+          <div data-scroll className="overflow-hidden rounded-panel">
+            <Picture name={t.name} alt={t.alt} className={`${t.name === "rail" ? "drift-x" : "drift-y"} aspect-[1.35] w-full object-cover`} />
           </div>
           <h2 className="mt-5 text-2xl md:text-3xl">{t.title}</h2>
           <p className="mt-1.5 text-lg text-quiet">{t.text}</p>

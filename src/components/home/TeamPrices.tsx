@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { PRODUCTS, getProduct } from "@/lib/catalog";
 import { MAX_DIRECT_QTY, formatPrice, methodsOf, nextBreak, priceBands, resolveOptions, unitPrice, type Options } from "@/lib/pricing";
 import { update } from "@/lib/store";
@@ -55,12 +55,12 @@ export function TeamPrices() {
             <span className="mt-2 block text-lg text-white/75">{short > 0 ? `each, once you order ${method.min} or more` : `each, ${formatPrice(unit * qty)} for ${qty}, with GST and a small print`}</span>
           </p>
           <ul className="mt-8 space-y-2.5">
-            {bands.map((band) => {
+            {bands.map((band, i) => {
               const active = qty >= band.from && qty <= band.to;
               return (
                 <li key={band.from} className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
                   <span className={active ? "font-semibold" : "text-white/75"}>{band.from} to {band.to}</span>
-                  <span className={`flex h-10 items-center rounded-control px-3 font-semibold transition-colors duration-200 ${active ? "bg-orange text-ink" : "bg-white/12"}`} style={{ width: `${(band.unit / top) * 100}%` }}>
+                  <span data-rise className={`grow flex h-10 items-center rounded-control px-3 font-semibold transition-colors duration-200 ${active ? "bg-orange text-ink" : "bg-white/12"}`} style={{ width: `${(band.unit / top) * 100}%`, "--i": i } as CSSProperties}>
                     {formatPrice(band.unit)}
                   </span>
                 </li>

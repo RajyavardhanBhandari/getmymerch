@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { getProduct } from "@/lib/catalog";
 import { EMPTY_DESIGN, artToLayer, type Art } from "@/lib/design";
 import { getState, update, useStore } from "@/lib/store";
@@ -14,10 +14,10 @@ const OPENING: Art = { type: "text", text: "yours.", font: "space", color: "auto
 
 /** The rest of the range, standing around the T-shirt with the same artwork. */
 const AROUND = [
-  { slug: "baseball-cap", colour: "navy", at: "top-[1%] left-[-3%] w-[33%]" },
-  { slug: "magnetic-name-badge", colour: "white", at: "top-[3%] right-[-1%] w-[24%] rotate-6" },
-  { slug: "ceramic-mug", colour: "white", at: "bottom-[1%] left-[0%] w-[31%]" },
-  { slug: "steel-bottle", colour: "black", at: "right-[-7%] bottom-[0%] w-[46%]" },
+  { slug: "baseball-cap", colour: "navy", from: "90%, 90%", at: "top-[1%] left-[-3%] w-[33%]" },
+  { slug: "magnetic-name-badge", colour: "white", from: "-120%, 130%", at: "top-[3%] right-[-1%] w-[24%]" },
+  { slug: "ceramic-mug", colour: "white", from: "90%, -90%", at: "bottom-[1%] left-[0%] w-[31%]" },
+  { slug: "steel-bottle", colour: "black", from: "-60%, -50%", at: "right-[-7%] bottom-[0%] w-[46%]" },
 ];
 
 /** Carries the hero artwork into the studio unless it is already on the saved design. */
@@ -66,12 +66,12 @@ export function Hero() {
           </div>
         </div>
         <div className="mx-auto w-full max-w-[640px] max-md:mt-4">
-          <div className="relative aspect-square">
+          <div data-scroll="leave" data-tilt className="tilt relative aspect-square [--lean:16deg]">
             {/* The sweep from the brand emblem, drawn around the product. */}
-            <svg viewBox="0 0 620 620" aria-hidden className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
-              <path d="M92 470C-4 330 30 150 180 62" stroke="#2563EB" strokeWidth="22" />
-              <path d="M548 420C612 296 586 160 486 78" stroke="#2563EB" strokeWidth="22" />
-              <path d="M112 548C232 640 420 634 536 516" stroke="#FF6B35" strokeWidth="22" />
+            <svg viewBox="0 0 620 620" aria-hidden className="sweep orbit absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
+              <path d="M92 470C-4 330 30 150 180 62" pathLength="1" stroke="#2563EB" strokeWidth="22" />
+              <path d="M548 420C612 296 586 160 486 78" pathLength="1" stroke="#2563EB" strokeWidth="22" />
+              <path d="M112 548C232 640 420 634 536 516" pathLength="1" stroke="#FF6B35" strokeWidth="22" />
             </svg>
             <ProductPreview
               product={tee}
@@ -81,9 +81,15 @@ export function Hero() {
               className="absolute top-[7%] left-[10%] aspect-square w-[80%]"
               label={`T-shirt showing ${art ? "your artwork" : "the word “yours.”"}`}
             />
-            {AROUND.map(({ slug, colour: c, at }) => (
-              <ProductPreview key={slug} small product={getProduct(slug)!} colour={c} art={shown} className={`absolute aspect-square ${at}`} />
-            ))}
+            <div className="orbit pointer-events-none absolute inset-0">
+              {AROUND.map(({ slug, colour: c, at, from }, i) => (
+                <div key={slug} className={`orbit-item absolute aspect-square ${at}`}>
+                  <div className="fly-out" style={{ "--from": from, animationDelay: `${120 + i * 90}ms` } as CSSProperties}>
+                    <ProductPreview small product={getProduct(slug)!} colour={c} art={shown} className="size-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="relative mx-auto mt-3 w-fit max-w-full rounded-[28px] bg-white p-1 [&>div]:justify-center">
             <Swatches product={{ ...tee, colours: tee.colours.slice(0, 7) }} name="hero-colour" value={colour} onChange={(id) => update((s) => ({ colours: { ...s.colours, [tee.slug]: id } }))} />

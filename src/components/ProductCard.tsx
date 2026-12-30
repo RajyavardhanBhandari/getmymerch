@@ -13,8 +13,8 @@ export function ProductCard({ product, art, colour }: { product: Product; art?: 
   const chosen = useStore((s) => s.colours[product.slug]);
   const shown = colour ?? chosen ?? product.colours[0]!.id;
   return (
-    <article className="group relative">
-      <div className="overflow-hidden rounded-panel bg-soft p-2 md:p-4">
+    <article data-rise data-tilt className="group relative">
+      <div className="tilt overflow-hidden rounded-panel bg-soft p-2 md:p-4">
         <ProductPreview small product={product} colour={shown} art={art} className="aspect-square w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]" />
       </div>
       <h3 className="mt-3 text-base leading-snug md:text-lg">

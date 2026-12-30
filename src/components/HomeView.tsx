@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Hero } from "./home/Hero";
 import { PrintQuality } from "./home/PrintQuality";
 import { Categories, Range } from "./home/Range";
@@ -46,12 +47,12 @@ export function HomeView() {
       <StudioTour />
       <section id="how-it-works" className="wrap pb-16 md:pb-24">
         <h2>How it works</h2>
-        <ol className="mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
+        <ol data-scroll className="mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
           {STEPS.map(({ title, text }, i) => (
             <li key={title}>
               <div className="flex items-center gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink font-display font-semibold text-white">{i + 1}</span>
-                {i < STEPS.length - 1 && <span aria-hidden className="stitch hidden flex-1 md:block" />}
+                {i < STEPS.length - 1 && <span aria-hidden className="stitch sew-in hidden flex-1 md:block" style={{ "--i": i } as CSSProperties} />}
               </div>
               <h3 className="mt-4 text-xl">{title}</h3>
               <p className="mt-1.5 max-w-[34ch] text-quiet">{text}</p>

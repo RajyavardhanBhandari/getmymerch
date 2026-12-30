@@ -28,6 +28,7 @@ export function Header() {
         </p>
       )}
       <header className="sticky top-0 z-40 border-b border-line bg-white">
+        <span aria-hidden className="sewn" />
         <div className="wrap flex h-[68px] items-center gap-2">
           <button
             type="button"

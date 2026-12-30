@@ -51,7 +51,63 @@
 }
 .settle { animation: settle 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1); transform-box: fill-box; transform-origin: center; }
 
+/* Motion. Scroll progress arrives as --p (0 to 1) from src/lib/motion.ts; docs/motion.md has the map. */
+
+/* A stitch line sewn along the header as the page scrolls. Needs no script. */
+@supports (animation-timeline: scroll()) {
+  .sewn {
+    position: absolute; inset: auto 0 -2px; height: 3px;
+    background: repeating-linear-gradient(90deg, var(--color-orange) 0 12px, transparent 12px 18px);
+    animation: sew linear both; animation-timeline: scroll(root);
+  }
+}
+@keyframes sew { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* Hero: the ring draws itself, the products swing out from behind the T-shirt, then travel round it on scroll. */
+.sweep path { stroke-dasharray: 1; animation: ring 0.9s 0.1s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+@keyframes ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.orbit { transform: rotate(calc(var(--p, 0) * 80deg)); }
+.orbit-item { transform: rotate(calc(var(--p, 0) * -80deg)); }
+.fly-out { animation: fly-out 0.75s cubic-bezier(0.2, 1.1, 0.35, 1) backwards; }
+@keyframes fly-out { from { transform: translate(var(--from)) rotate(-50deg) scale(0.35); } }
+
+/* Turning towards the pointer. --tx and --ty run 0 to 1 across the element. */
+.tilt { transform: perspective(900px) rotateX(calc((0.5 - var(--ty, 0.5)) * var(--lean, 12deg))) rotateY(calc((var(--tx, 0.5) - 0.5) * var(--lean, 12deg))); transition: transform 0.18s ease-out; }
+
+/* Things below the fold stand up into place once. Without script they are simply there. */
+[data-rise="wait"] { opacity: 0; transform: perspective(1000px) translateY(56px) rotateX(-16deg); }
+[data-rise="done"] { transition: opacity 0.5s ease-out, transform 0.7s cubic-bezier(0.2, 0.8, 0.25, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+[data-rise="wait"].grow { opacity: 1; transform: scaleX(0.08); }
+.grow { transform-origin: left; }
+
+/* Pictures drift inside their frames. */
+.drift-y { transform: scale(1.12) translateY(calc((var(--p, 0.5) - 0.5) * -9%)); }
+.drift-x { transform: scale(1.18) translateX(calc((var(--p, 0.5) - 0.5) * -13%)); }
+.sew-in { clip-path: inset(-4px calc(100% - clamp(0%, (var(--p, 1) * 3 - 0.5 - var(--i, 0) * 0.32) * 100%, 100%)) -4px 0); }
+
+.marquee-window { overflow: hidden; }
+.marquee-track { display: flex; width: max-content; animation: marquee linear infinite; }
+.marquee-set { display: flex; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track[data-marquee="off"], .is-paused .marquee-track, .marquee-window:hover .marquee-track { animation-play-state: paused; }
+
+/* The turning T-shirt: a tall section with a stage that stays put while it passes. */
+.turn { height: 260vh; }
+.turn-stage { position: sticky; top: 68px; height: calc(100svh - 68px); min-height: 520px; }
+.turn-words { position: absolute; inset: 0; display: grid; align-content: space-around; font-size: clamp(7rem, 24vw, 21rem); line-height: 0.9; letter-spacing: -0.05em; white-space: nowrap; color: #ff7f4f; }
+.turn-words span { transform: translateX(calc(var(--p, 0) * -45%)); }
+.turn-words span:last-child { transform: translateX(calc(-50% + var(--p, 0) * 45%)); }
+
+.stamp { position: fixed; top: 0; left: 0; z-index: 35; pointer-events: none; perspective: 500px; }
+.stamp svg { position: absolute; translate: -50% -50%; }
+.wipe { position: fixed; inset: 0 -40px 0 0; z-index: 38; pointer-events: none; background: var(--color-soft); border-left: 40px solid var(--color-orange); margin-left: -40px; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .turn { height: auto; }
+  .turn-stage { position: relative; top: 0; height: 760px; }
+  .marquee-window { overflow-x: auto; }
+  .marquee-set[aria-hidden] { display: none; }
+  .sewn { display: none; }
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
