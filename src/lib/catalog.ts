@@ -81,8 +81,8 @@ const ITEMS: Omit<Product, "qualities">[] = [
     sizes: APPAREL_SIZES,
     sizeChart: chart(91, 66),
     areas: {
-      front: { cx: 500, top: 292, scale: 1.266, w: 300, h: 400 },
-      back: { cx: 500, top: 222, scale: 1.266, w: 300, h: 400 },
+      front: { cx: 500, top: 235, scale: 1.266, w: 300, h: 400 },
+      back: { cx: 500, top: 195, scale: 1.266, w: 300, h: 400 },
     },
     methods: ["dtf", "embroidery", "screen"],
   },
@@ -101,7 +101,7 @@ const ITEMS: Omit<Product, "qualities">[] = [
     sizes: APPAREL_SIZES,
     sizeChart: chart(94, 67),
     areas: {
-      front: { cx: 620, top: 350, scale: 1.266, w: 100, h: 100 },
+      front: { cx: 620, top: 325, scale: 1.266, w: 100, h: 100 },
       back: { cx: 500, top: 270, scale: 1.266, w: 280, h: 360 },
     },
     methods: ["dtf", "embroidery", "screen"],
@@ -121,7 +121,7 @@ const ITEMS: Omit<Product, "qualities">[] = [
     sizes: APPAREL_SIZES,
     sizeChart: chart(102, 66),
     areas: {
-      front: { cx: 500, top: 436, scale: 0.877, w: 280, h: 220 },
+      front: { cx: 500, top: 388, scale: 0.877, w: 280, h: 220 },
       back: { cx: 500, top: 420, scale: 0.877, w: 300, h: 380 },
     },
     methods: ["dtf", "embroidery", "screen"],
@@ -141,7 +141,7 @@ const ITEMS: Omit<Product, "qualities">[] = [
     sizes: APPAREL_SIZES,
     sizeChart: chart(100, 65),
     areas: {
-      front: { cx: 500, top: 342, scale: 0.877, w: 300, h: 360 },
+      front: { cx: 500, top: 305, scale: 0.877, w: 300, h: 360 },
       back: { cx: 500, top: 290, scale: 0.877, w: 300, h: 400 },
     },
     methods: ["dtf", "embroidery", "screen"],
