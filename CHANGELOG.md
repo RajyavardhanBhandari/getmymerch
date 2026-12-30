@@ -4,6 +4,20 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.3.0 (31 December 2026)
+
+### Added
+- A 3D T-shirt that turns through a full circle with the scroll, by dragging or with the arrow keys.
+- Scroll motion on the homepage: products travel round the T-shirt, pictures drift, cards stand up into place, and a stitch line under the header follows the page.
+- Products and cards tip towards the pointer.
+- A drifting row of the whole range and one for reviews, each with a pause button. Reviews stay off the live site until there is a real one.
+- Clicks on empty space throw a small burst of merch. Pages change with a short sweep.
+- All of it loads after the page is ready, stops for people who ask for less motion, and stays out of the studio and the cart. See `docs/motion.md`.
+
+### Changed
+- Pictures below the first screen wait until they are needed, which cuts the homepage from 1.6 MB to 0.9 MB on first load.
+- Prices on product cards say “From”, because they are for the lowest quality and method.
+
 ## 0.2.0 (30 December 2026)
 
 ### Added

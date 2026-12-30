@@ -7,6 +7,7 @@
 | [Products and prices](products-and-prices.md) | Change prices, qualities, colours, sizes, or add a product |
 | [Design studio](design-studio.md) | Understand and extend the customisation tool |
 | [Product images](product-images.md) | See how the pictures are made, and remake or replace them |
+| [Motion](motion.md) | See what moves, how, and what must stay still |
 | [Decisions](decisions.md) | Learn why things are the way they are |
 | [Contributing](../CONTRIBUTING.md) | Commit, name versions and release |
 | [Changelog](../CHANGELOG.md) | See what changed in each version |
