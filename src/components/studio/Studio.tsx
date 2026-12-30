@@ -1,31 +1,36 @@
 "use client";
 
 import {
-  AlignCenterVertical, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Copy,
-  Redo2, Trash2, Type, Undo2, ZoomIn, ZoomOut,
+  AlignCenterHorizontal, AlignCenterVertical, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Copy,
+  Redo2, Shapes, Sparkle, Trash2, Type, Undo2, ZoomIn, ZoomOut,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { PRODUCTS, getColour, sidesOf, type Product, type Side } from "@/lib/catalog";
-import { addToCart, groupQty } from "@/lib/cart";
+import { PRODUCTS, getColour, getProduct, sidesOf, type Product, type Side } from "@/lib/catalog";
+import { addToCart, groupQty, type PieceName } from "@/lib/cart";
 import {
-  EMPTY_DESIGN, artToLayer, designKey, inkFor, keepInside, maxWidthAt, newId, placeAt, presetsFor,
-  printDpi, printSizes, qualityOf, type Design, type ImageLayer, type Layer, type TextLayer,
+  EMPTY_DESIGN, arcOf, artToLayer, designKey, fitLayers, inkFor, keepInside, maxWidthAt, newId, placeAt, presetsFor,
+  printDpi, printSizes, qualityOf, type Design, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
 } from "@/lib/design";
 import { DESIGN_FONTS, getFont } from "@/lib/fonts";
 import { removeBackground } from "@/lib/images";
 import { MAX_DIRECT_QTY, countPieces, formatPrice, nextBreak, resolveOptions, unitPrice, type Options, type Sizes } from "@/lib/pricing";
 import { getState, update, useStore } from "@/lib/store";
-import { textAspect } from "@/lib/text";
+import { getShape } from "@/lib/shapes";
+import { buildTemplate, type Template } from "@/lib/templates";
+import { layersWithName, textAspect, textBox } from "@/lib/text";
 import { UploadButton, artFromUpload, useUpload } from "../ArtworkField";
 import { OptionCards, describeOptions } from "../OptionCards";
 import { ProductPreview } from "../ProductPreview";
 import { SizeGrid } from "../SizeGrid";
 import { Swatches } from "../Swatches";
+import { DesignPanel, ShapePanel } from "./AddPanels";
+import { Mockup } from "./Mockup";
+import { Names } from "./Names";
 import { Stage } from "./Stage";
 
-const STEPS = ["Product", "Artwork", "Place", "Sizes", "Review"] as const;
+const STEPS = ["Product", "Artwork", "Place", "Quantity", "Review"] as const;
 const INKS = [
   ["#111111", "Black"], ["#FFFFFF", "White"], ["#FF6B35", "Orange"], ["#2563EB", "Blue"],
   ["#B7F34A", "Lime"], ["#D62839", "Red"], ["#F4B400", "Yellow"], ["#0F7B5F", "Green"],
@@ -37,23 +42,31 @@ export function Studio({ product }: { product: Product }) {
   return <Editor product={product} />;
 }
 
+/** What each product held before a design was carried over to it. */
+const replaced = new Map<string, Design>();
+
 function startingDesign(product: Product): Design {
   const { designs, art } = getState();
   const saved = designs[product.slug];
-  if (saved) return saved;
+  if (saved)
+    return Object.fromEntries((["front", "back"] as const).map((s) => [s, product.areas[s] ? saved[s].map((l) => keepInside(l, product.areas[s]!)) : []])) as Design;
   return art ? { ...EMPTY_DESIGN, front: [artToLayer(art, product.areas.front!)] } : EMPTY_DESIGN;
 }
 
 function Editor({ product }: { product: Product }) {
   const router = useRouter();
   const [design, setDesign] = useState(() => startingDesign(product));
-  const [past, setPast] = useState<Design[]>([]);
+  const [past, setPast] = useState<Design[]>(() => (replaced.has(product.slug) ? [replaced.get(product.slug)!] : []));
   const [future, setFuture] = useState<Design[]>([]);
   const [side, setSide] = useState<Side>("front");
   const [selectedId, setSelectedId] = useState<string | null>(() => design.front[0]?.id ?? null);
   const [step, setStep] = useState(0);
   const [zoom, setZoom] = useState(false);
-  const [sizes, setSizes] = useState<Sizes>({});
+  const [plainSizes, setSizes] = useState<Sizes>(() => (product.sizes.length === 1 ? { [product.sizes[0]!]: 1 } : {}));
+  const [panelOpen, setPanelOpen] = useState<"designs" | "shapes" | null>(() => (design.front.length ? null : "designs"));
+  const [names, setNames] = useState<PieceName[] | null>(null);
+  const [nameId, setNameId] = useState("");
+  const [piece, setPiece] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
   const [added, setAdded] = useState<{ pieces: number; colour: string } | null>(null);
   const beforeDrag = useRef<Design | null>(null);
@@ -69,7 +82,13 @@ function Editor({ product }: { product: Product }) {
   const selected = layers.find((l) => l.id === selectedId);
   const prints = printSizes(design);
   const sides = prints.length;
+  const textLayers = sidesOf(product).flatMap((s) => design[s].filter((l): l is TextLayer => l.type === "text"));
+  const nameLayer = names ? (textLayers.find((l) => l.id === nameId) ?? textLayers[0]) : undefined;
+  const sizes: Sizes = nameLayer && names
+    ? names.reduce<Sizes>((all, n) => (n.name.trim() ? { ...all, [n.size]: (all[n.size] ?? 0) + 1 } : all), {})
+    : plainSizes;
   const pieces = countPieces(sizes);
+  const named = (s: Side) => (step >= 3 ? layersWithName(design[s], nameLayer?.id, names?.[piece]?.name, product.areas[s]!) : design[s]);
   const { quality, method } = resolveOptions(product, picked);
   const options: Options = { quality: quality.id, method: method.id };
   const key = designKey(product, design, options);
@@ -137,10 +156,35 @@ function Editor({ product }: { product: Product }) {
     const text = "Your text";
     insert(artToLayer({ type: "text", text, font: "space", color: "auto", aspect: await textAspect(text, "space") }, area));
   };
+  const addShape = (id: string) => {
+    const shape = getShape(id);
+    const place = placeAt(area, shape.aspect, "centre");
+    const k = shape.aspect > 4 ? 1 : 0.5;
+    insert({ id: newId(), ...place, w: place.w * k, h: place.h * k, type: "shape", shape: id, color: "auto" });
+  };
+  const addTemplate = async (t: Template) => {
+    const made = await buildTemplate(t, area);
+    setLayers(made);
+    setSelectedId(made.find((l) => l.type === "text")?.id ?? null);
+    setPanelOpen(null);
+  };
+  /** Opens another product with this design already on it. Undo there brings back what it had before. */
+  const carryTo = (slug: string) => {
+    const other = getProduct(slug)!;
+    const from = design.front.length ? design.front : design.back;
+    if (from.length) {
+      const moved: Design = { front: fitLayers(from, other.areas.front!), back: other.areas.back && design.front.length ? fitLayers(design.back, other.areas.back) : [] };
+      const before = getState().designs[slug];
+      if (before && before.front.length + before.back.length) replaced.set(slug, before);
+      else replaced.delete(slug);
+      update((s) => ({ designs: { ...s.designs, [slug]: moved } }));
+    }
+    router.push(`/studio/${slug}/`);
+  };
   const scale = (layer: Layer, k: number) => change({ ...layer, w: layer.w * k, h: layer.h * k });
 
   const onKey = (e: React.KeyboardEvent, layer: Layer) => {
-    const by = e.shiftKey ? 10 : 2;
+    const by = (e.shiftKey ? 10 : 2) * Math.min(1, area.w / 100);
     const acts: Record<string, () => void> = {
       ArrowLeft: () => change({ ...layer, x: layer.x - by }),
       ArrowRight: () => change({ ...layer, x: layer.x + by }),
@@ -166,8 +210,13 @@ function Editor({ product }: { product: Product }) {
     else undo();
   };
 
+  const pickColour = (id: string) => {
+    setAdded(null);
+    update((s) => ({ colours: { ...s.colours, [product.slug]: id } }));
+  };
+
   const nameOf = (layer: Layer) =>
-    layer.type === "text" ? `“${layer.text.replace(/\n/g, " ")}”` : (artworks[layer.artworkId]?.name ?? "Artwork");
+    layer.type === "text" ? `“${layer.text.replace(/\n/g, " ")}”` : layer.type === "shape" ? getShape(layer.shape).name : (artworks[layer.artworkId]?.name ?? "Artwork");
 
   const goTo = (n: number) => {
     setStep(n);
@@ -191,17 +240,18 @@ function Editor({ product }: { product: Product }) {
     update((s) => ({
       cart: addToCart(s.cart, {
         id: newId(), slug: product.slug, colour, options, key, design,
-        sizes, confirmedAt: new Date().toISOString(),
+        sizes, ...(nameLayer && names && { names: { layerId: nameLayer.id, rows: names.filter((n) => n.name.trim()) } }), confirmedAt: new Date().toISOString(),
       }),
     }));
     setAdded({ pieces, colour: getColour(product, colour).name });
     setSizes({});
+    setNames(null);
     setConfirmed(false);
   };
 
   const blocked =
     step >= 1 && sides === 0 ? "Add artwork first"
-    : step >= 3 && pieces === 0 ? "Choose a size first"
+    : step >= 3 && pieces === 0 ? (names ? "Add a name first" : product.sizes.length > 1 ? "Choose a size first" : "Choose a quantity first")
     : step >= 3 && short > 0 ? `Add ${short} more pieces`
     : "";
   const canAdd = !blocked && !overLimit && confirmed;
@@ -230,9 +280,12 @@ function Editor({ product }: { product: Product }) {
         </div>
         <div className="min-h-0 flex-1 px-2 pb-2 md:px-8">
           <Stage
-            product={product} colour={colour} side={side} layers={layers} selected={selected} zoom={zoom}
+            product={product} colour={colour} side={side} layers={named(side)} selected={selected} zoom={zoom}
             onSelect={setSelectedId} onLive={live} onDone={done} onKey={onKey} nameOf={nameOf}
           />
+        </div>
+        <div className="flex items-center justify-center gap-3 px-4 pb-3 max-md:hidden">
+          <Swatches product={product} name="stage-colour" value={colour} onChange={pickColour} />
         </div>
       </div>
 
@@ -251,10 +304,18 @@ function Editor({ product }: { product: Product }) {
           {step === 0 && (
             <>
               <div>
-                <label htmlFor="studio-product" className="font-semibold">Product</label>
-                <select id="studio-product" className="field mt-2" value={product.slug} onChange={(e) => router.push(`/studio/${e.target.value}/`)}>
-                  {PRODUCTS.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-                </select>
+                <h2 className="font-sans text-base tracking-normal md:text-base">Product</h2>
+                <ul className="-mx-5 mt-2 grid snap-x auto-cols-[6.25rem] grid-flow-col grid-rows-1 gap-2 overflow-x-auto px-5 pb-2 md:-mx-6 md:grid-rows-2 md:px-6">
+                  {PRODUCTS.map((p) => (
+                    <li key={p.slug} className="snap-start">
+                      <button type="button" aria-pressed={p.slug === product.slug} onClick={() => p.slug !== product.slug && carryTo(p.slug)} className="w-full rounded-control border border-ink/20 p-1 hover:border-ink aria-pressed:border-ink aria-pressed:ring-1 aria-pressed:ring-ink">
+                        <ProductPreview small product={p} colour={p.colours[0]!.id} layers={p.slug === product.slug ? design.front : fitLayers(design.front, p.areas.front!, false)} className="aspect-square w-full rounded-[5px] bg-soft" />
+                        <span className="block truncate px-0.5 py-1 text-xs">{p.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {sides > 0 && <p className="mt-1 text-sm text-quiet">Your design moves with you to another product.</p>}
               </div>
               <OptionCards
                 product={product} name="studio" value={options} qty={Math.max(1, pieces + inCart)} prints={prints}
@@ -263,7 +324,7 @@ function Editor({ product }: { product: Product }) {
               <div>
                 <p className="font-semibold">Colour: <span className="font-normal">{getColour(product, colour).name}</span></p>
                 <div className="mt-1 -ml-1.5">
-                  <Swatches product={product} name="studio-colour" value={colour} onChange={(id) => { setAdded(null); update((s) => ({ colours: { ...s.colours, [product.slug]: id } })); }} />
+                  <Swatches product={product} name="studio-colour" value={colour} onChange={pickColour} />
                 </div>
               </div>
             </>
@@ -275,10 +336,21 @@ function Editor({ product }: { product: Product }) {
                 <div className="grid grid-cols-2 gap-3">
                   <UploadButton upload={upload}>{layers.length ? "Add file" : "Add your logo"}</UploadButton>
                   <button type="button" className="btn btn-quiet" onClick={addText}><Type size={20} aria-hidden /> Add text</button>
+                  {([["designs", "Ready designs", Sparkle], ["shapes", "Icons", Shapes]] as const).map(([id, label, Icon]) => (
+                    <button key={id} type="button" aria-expanded={panelOpen === id} className="btn btn-quiet aria-expanded:border-ink aria-expanded:bg-ink aria-expanded:text-white" onClick={() => setPanelOpen(panelOpen === id ? null : id)}><Icon size={20} aria-hidden /> {label}</button>
+                  ))}
                 </div>
                 <p role="alert" className="mt-2 text-sm font-medium text-danger empty:hidden">{upload.error}</p>
                 <p className="mt-2 text-sm text-quiet">PNG, JPG, WebP or SVG, up to 25 MB.</p>
               </div>
+              {panelOpen === "designs" && (
+                <div>
+                  <p className="mb-3 text-quiet">{layers.length ? `Picking one replaces what is on the ${side}. Undo brings it back.` : "Pick one, then change the words, fonts and colours."}</p>
+                  <DesignPanel area={area} hex={getColour(product, colour).hex} onPick={(t) => void addTemplate(t)} />
+                </div>
+              )}
+              {panelOpen === "shapes" && <ShapePanel onPick={addShape} />}
+              {selected?.type === "shape" && <ShapeTools layer={selected} hex={getColour(product, colour).hex} onChange={change} />}
               {selected?.type === "text" && <TextTools key={selected.id} layer={selected} hex={getColour(product, colour).hex} onChange={change} />}
               {selected?.type === "image" && <ImageTools layer={selected} onChange={change} />}
               {layers.length > 0 && (
@@ -324,7 +396,9 @@ function Editor({ product }: { product: Product }) {
                   {([["Left", -2, 0, ArrowLeft], ["Up", 0, -2, ArrowUp], ["Down", 0, 2, ArrowDown], ["Right", 2, 0, ArrowRight]] as const).map(([label, dx, dy, Icon]) => (
                     <ToolButton key={label} label={`Move ${label.toLowerCase()} 2 mm`} onClick={() => change({ ...selected, x: selected.x + dx, y: selected.y + dy })}><Icon size={20} aria-hidden /></ToolButton>
                   ))}
+                  <ToolButton label="Centre between top and bottom" onClick={() => change({ ...selected, y: area.h / 2 })}><AlignCenterHorizontal size={20} aria-hidden /></ToolButton>
                   <ToolButton label="Centre between the sides" onClick={() => change({ ...selected, x: area.w / 2 })}><AlignCenterVertical size={20} aria-hidden /></ToolButton>
+                  <ToolButton label="Duplicate" onClick={() => insert(keepInside({ ...selected, id: newId(), x: selected.x + area.w * 0.05, y: selected.y + area.h * 0.05 }, area))}><Copy size={19} aria-hidden /></ToolButton>
                 </div>
               </div>
               <div>
@@ -332,7 +406,7 @@ function Editor({ product }: { product: Product }) {
                   Printed size <span className="font-normal tabular-nums">{(selected.w / 10).toFixed(1)} × {(selected.h / 10).toFixed(1)} cm</span>
                 </label>
                 <input
-                  id="size" type="range" min={10} max={area.w} step={1} value={Math.round(selected.w)}
+                  id="size" type="range" min={Math.min(10, area.w / 8)} max={area.w} step={area.w < 100 ? 0.5 : 1} value={selected.w}
                   onChange={(e) => { const k = Number(e.target.value) / selected.w; live(keepInside({ ...selected, w: selected.w * k, h: selected.h * k }, area)); }}
                   onPointerUp={done} onKeyUp={done} onBlur={done}
                 />
@@ -373,9 +447,29 @@ function Editor({ product }: { product: Product }) {
           {step === 3 && (
             <>
               <div>
-                <h2 className="text-xl md:text-xl">How many of each size?</h2>
+                <h2 className="text-xl md:text-xl">{product.sizes.length > 1 ? "How many of each size?" : "How many do you need?"}</h2>
                 <p className="mt-1 mb-4 text-quiet">{getColour(product, colour).name}. You can add other colours after this one.</p>
-                <SizeGrid sizes={product.sizes} value={sizes} onChange={(v) => { setSizes(v); setAdded(null); }} />
+                {textLayers.length > 0 && (
+                  <label className="mb-4 flex min-h-11 items-center gap-3 font-medium">
+                    <input type="checkbox" checked={!!names} onChange={(e) => { setPiece(0); setConfirmed(false); setNames(e.target.checked ? [{ name: "", size: product.sizes.length > 1 ? "M" : product.sizes[0]! }] : null); }} />
+                    Put a different name on each piece
+                  </label>
+                )}
+                {nameLayer && names ? (
+                  <>
+                    {textLayers.length > 1 && (
+                      <div className="mb-3">
+                        <label htmlFor="name-layer" className="text-sm text-quiet">Text to replace</label>
+                        <select id="name-layer" className="field mt-1" value={nameLayer.id} onChange={(e) => setNameId(e.target.value)}>
+                          {textLayers.map((l) => <option key={l.id} value={l.id}>{l.text.replace(/\n/g, " ")}</option>)}
+                        </select>
+                      </div>
+                    )}
+                    <Names rows={names} sizes={product.sizes} onFocus={setPiece} onChange={(rows) => { setNames(rows); setConfirmed(false); setAdded(null); setPiece((n) => Math.min(n, rows.length - 1)); }} />
+                  </>
+                ) : (
+                  <SizeGrid sizes={product.sizes} value={sizes} onChange={(v) => { setSizes(v); setAdded(null); }} />
+                )}
               </div>
               {inCart > 0 && <p className="text-quiet">{inCart} of this design already in your cart count towards the price.</p>}
               {pieces > 0 && short > 0 && <p role="alert" className="rounded-control border-l-4 border-orange bg-soft p-3">{method.name} starts at {method.min} pieces of one design. Add {short} more, or choose another method.</p>}
@@ -397,6 +491,18 @@ function Editor({ product }: { product: Product }) {
               <p className="mt-2 text-quiet">{added.pieces} {added.pieces === 1 ? "piece" : "pieces"} in {added.colour.toLowerCase()}.</p>
               <Link href="/cart/" className="btn btn-primary mt-5 w-full">View cart</Link>
               <button type="button" className="btn btn-quiet mt-3 w-full" onClick={() => goTo(0)}>Add another colour</button>
+              <h3 className="mt-8 text-lg">Put this design on something else</h3>
+              <ul className="mt-3 grid grid-cols-3 gap-2">
+                {PRODUCTS.filter((p) => p.slug !== product.slug && p.category !== product.category).slice(0, 9).map((p) => (
+                  <li key={p.slug}>
+                    <button type="button" onClick={() => carryTo(p.slug)} className="w-full rounded-control border border-ink/20 p-1 text-left hover:border-ink">
+                      <ProductPreview small product={p} colour={p.colours[0]!.id} layers={fitLayers(design.front.length ? design.front : design.back, p.areas.front!, false)} className="aspect-square w-full rounded-[5px] bg-soft" />
+                      <span className="block truncate px-1 pt-1 text-sm">{p.name}</span>
+                      <span className="block px-1 pb-1 text-sm text-quiet">{formatPrice(unitPrice(p, undefined, 1).unit)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : (
             <>
@@ -405,7 +511,7 @@ function Editor({ product }: { product: Product }) {
                 {sidesOf(product).map((s) => (
                   <div key={s}>
                     <div className="rounded-panel bg-soft p-2">
-                      <ProductPreview product={product} colour={colour} side={s} layers={design[s]} className="aspect-square w-full" label={`${s} preview`} />
+                      <ProductPreview product={product} small colour={colour} side={s} layers={named(s)} className="aspect-square w-full" label={`${s} preview`} />
                     </div>
                     <p className="mt-1 text-sm text-quiet">{s === "front" ? "Front" : "Back"}{design[s].length ? "" : ", not printed"}</p>
                   </div>
@@ -424,6 +530,7 @@ function Editor({ product }: { product: Product }) {
                 </div>
                 <div className="flex justify-between gap-4 py-2.5"><dt>Quality and print</dt><dd className="text-right">{describeOptions(product, options)}</dd></div>
               </dl>
+              <Mockup product={product} design={{ front: product.areas.front ? named("front") : [], back: product.areas.back ? named("back") : [] }} colour={colour} />
               {warnings.map((w) => <p key={w} className="rounded-control border-l-4 border-orange bg-soft p-3">{w}</p>)}
               {overLimit && <LimitNote />}
               {!blocked ? (
@@ -432,7 +539,7 @@ function Editor({ product }: { product: Product }) {
                   <span>I have checked the spelling, size and position. I understand printed colours can differ slightly from my screen.</span>
                 </label>
               ) : (
-                <p className="text-quiet">{sides === 0 ? "Add artwork, then choose sizes, to finish." : pieces === 0 ? "Choose at least one size to finish." : `${method.name} starts at ${method.min} pieces. Go back to sizes and add ${short} more.`}</p>
+                <p className="text-quiet">{sides === 0 ? "Add artwork, then choose a quantity, to finish." : pieces === 0 ? "Choose how many you need to finish." : `${method.name} starts at ${method.min} pieces. Go back to sizes and add ${short} more.`}</p>
               )}
             </>
           ))}
@@ -446,7 +553,7 @@ function Editor({ product }: { product: Product }) {
             </p>
             {step < 4 ? (
               <button type="button" className="btn btn-primary flex-1" disabled={!!blocked} onClick={() => goTo(step + 1)}>
-                {blocked || ["Add artwork", "Place it", "Choose sizes", "Review"][step]}
+                {blocked || ["Add artwork", "Place it", product.sizes.length > 1 ? "Choose sizes" : "Choose quantity", "Review"][step]}
               </button>
             ) : (
               <button type="button" className="btn btn-primary flex-1" disabled={!canAdd} onClick={add}>Add to cart</button>
@@ -480,10 +587,12 @@ function TextTools({ layer, hex, onChange }: { layer: TextLayer; hex: string; on
   const refit = async (patch: Partial<TextLayer>) => {
     const turn = ++newest.current;
     const merged = { ...layer, ...patch };
-    const aspect = await textAspect(merged.text, merged.font);
+    if (merged.curve) merged.text = merged.text.replace(/\s*\n\s*/g, " ");
+    const { aspect, run } = await textBox(merged.text, merged.font, merged.curve);
     if (turn !== newest.current) return;
-    const h = (layer.h / layer.text.split("\n").length) * merged.text.split("\n").length;
-    onChange({ ...merged, h, w: h * aspect });
+    const size = layer.curve && layer.run ? layer.h / arcOf(layer.run, layer.curve).h : layer.h / (layer.text.split("\n").length * getFont(layer.font).line);
+    const h = size * (merged.curve && run ? arcOf(run, merged.curve).h : merged.text.split("\n").length * getFont(merged.font).line);
+    onChange({ ...merged, run, h, w: h * aspect });
   };
 
   return (
@@ -508,20 +617,55 @@ function TextTools({ layer, hex, onChange }: { layer: TextLayer; hex: string; on
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend className="font-semibold">Text colour</legend>
-        <div className="mt-1 -ml-1.5 flex flex-wrap gap-1">
-          {INKS.map(([ink, name]) => {
-            const on = layer.color === ink || (layer.color === "auto" && ink === inkFor(hex));
-            return (
-              <label key={ink} title={name} className="grid size-11 place-items-center rounded-full has-checked:ring-2 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-blue">
-                <input type="radio" name="ink" className="sr-only" aria-label={name} checked={on} onChange={() => onChange({ ...layer, color: ink })} />
-                <span className="size-7.5 rounded-full border border-black/25" style={{ background: ink }} />
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <ColourPicker label="Text colour" name="ink" value={layer.color === "auto" ? inkFor(hex) : layer.color} onChange={(color) => onChange({ ...layer, color })} />
+      <div>
+        <label htmlFor="bend" className="flex justify-between font-semibold">
+          Curve <span className="font-normal tabular-nums">{layer.curve ? `${Math.abs(layer.curve)}° ${layer.curve > 0 ? "up" : "down"}` : "Straight"}</span>
+        </label>
+        <input id="bend" type="range" min={-240} max={240} step={10} value={layer.curve ?? 0} onChange={(e) => { const n = Number(e.target.value); void refit({ curve: Math.abs(n) < 20 ? 0 : n }); }} />
+      </div>
+      <div>
+        <label className="flex min-h-11 items-center gap-3 font-medium">
+          <input type="checkbox" checked={!!layer.outline} onChange={(e) => onChange({ ...layer, outline: e.target.checked ? inkFor(layer.color === "auto" ? inkFor(hex) : layer.color) : undefined })} />
+          Outline
+        </label>
+        {layer.outline && <ColourPicker label="Outline colour" name="outline" value={layer.outline} onChange={(outline) => onChange({ ...layer, outline })} />}
+      </div>
+    </div>
+  );
+}
+
+function ColourPicker({ label, name, value, onChange }: { label: string; name: string; value: string; onChange: (hex: string) => void }) {
+  const own = !INKS.some(([ink]) => ink === value);
+  return (
+    <fieldset>
+      <legend className="font-semibold">{label}</legend>
+      <div className="mt-1 -ml-1.5 flex flex-wrap gap-1">
+        {INKS.map(([ink, title]) => (
+          <label key={ink} title={title} className="grid size-11 place-items-center rounded-full has-checked:ring-2 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-blue">
+            <input type="radio" name={name} className="sr-only" aria-label={title} checked={value === ink} onChange={() => onChange(ink)} />
+            <span className="size-7.5 rounded-full border border-black/25" style={{ background: ink }} />
+          </label>
+        ))}
+        <label title="Any colour" className={`relative grid size-11 place-items-center rounded-full has-focus-visible:outline-3 has-focus-visible:outline-blue ${own ? "ring-2 ring-ink ring-inset" : ""}`}>
+          <input type="color" aria-label="Any colour" value={value.toLowerCase()} onChange={(e) => onChange(e.target.value.toUpperCase())} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+          <span className="size-7.5 rounded-full border border-black/25" style={{ background: own ? value : "conic-gradient(#D62839,#F4B400,#0F7B5F,#2563EB,#7C3AED,#D62839)" }} />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+function ShapeTools({ layer, hex, onChange }: { layer: ShapeLayer; hex: string; onChange: (l: Layer) => void }) {
+  return (
+    <div className="space-y-4">
+      <ColourPicker label={`${getShape(layer.shape).name} colour`} name="shape" value={layer.color === "auto" ? inkFor(hex) : layer.color} onChange={(color) => onChange({ ...layer, color })} />
+      {getShape(layer.shape).fillable && (
+        <label className="flex min-h-11 items-center gap-3 font-medium">
+          <input type="checkbox" checked={!!layer.filled} onChange={(e) => onChange({ ...layer, filled: e.target.checked })} />
+          Fill it in
+        </label>
+      )}
     </div>
   );
 }
@@ -585,6 +729,7 @@ const MIN_STITCH_MM = 8;
 function StitchNote({ layer }: { layer: Layer }) {
   if (layer.type === "image")
     return <Note title="Check this suits embroidery">Thread works for solid shapes and a few colours. For photos, gradients or fine lines, choose DTF print.</Note>;
+  if (layer.type === "shape") return null;
   const letters = (layer.h / layer.text.split("\n").length) * 0.65;
   if (letters >= MIN_STITCH_MM) return null;
   return <Note warn title="Letters are small for stitching">They are about {letters.toFixed(0)} mm tall. Make them at least {MIN_STITCH_MM} mm, or choose DTF print.</Note>;

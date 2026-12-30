@@ -8,7 +8,6 @@ import { ProductPreview, areaTransform } from "../ProductPreview";
 type Mode = "move" | "size" | "turn";
 type Drag = { mode: Mode; start: Layer; px: number; py: number; pointer: number };
 
-const SNAP = 4;
 
 /** The product with its artwork, plus direct drag, resize and rotate. */
 export function Stage({ product, colour, side, layers, selected, zoom, onSelect, onLive, onDone, onKey, nameOf }: {
@@ -26,12 +25,15 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
   nameOf: (layer: Layer) => string;
 }) {
   const area = product.areas[side]!;
+  // Millimetres. A pen or badge needs a finer grip than a T-shirt.
+  const SNAP = Math.min(4, area.w * 0.03);
+  const least = Math.min(8, area.h * 0.3);
   const group = useRef<SVGGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [active, setActive] = useState<Mode | null>(null);
   const [mmPerPx, setMmPerPx] = useState(0.8);
 
-  const pad = 40;
+  const pad = Math.max(40, Math.min(area.w, area.h) * area.scale * 0.15);
   const viewBox = zoom
     ? `${area.cx - (area.w * area.scale) / 2 - pad} ${area.top - pad} ${area.w * area.scale + pad * 2} ${area.h * area.scale + pad * 2}`
     : undefined;
@@ -77,7 +79,7 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
       onLive(keepInside({ ...s, x, y }, area));
     } else if (d.mode === "size") {
       const ratio = Math.hypot(px - s.x, py - s.y) / Math.max(1, Math.hypot(d.px - s.x, d.py - s.y));
-      const k = Math.max(ratio, 8 / Math.max(s.w, s.h));
+      const k = Math.max(ratio, least / Math.max(s.w, s.h));
       onLive(keepInside({ ...s, w: s.w * k, h: s.h * k }, area));
     } else {
       let angle = (Math.atan2(py - s.y, px - s.x) * 180) / Math.PI + 90;
@@ -103,8 +105,8 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
 
   const overlay = (
     <g transform={areaTransform(area)} ref={group}>
-      <rect width={area.w} height={area.h} {...line} stroke="#fff" strokeOpacity=".9" strokeWidth="3" pointerEvents="none" />
-      <rect width={area.w} height={area.h} {...line} stroke="#2563EB" strokeWidth="1.5" strokeDasharray="6 5" pointerEvents="none" />
+      <rect width={area.w} height={area.h} rx={area.round ? area.w / 2 : 0} {...line} stroke="#fff" strokeOpacity=".9" strokeWidth="3" pointerEvents="none" />
+      <rect width={area.w} height={area.h} rx={area.round ? area.w / 2 : 0} {...line} stroke="#2563EB" strokeWidth="1.5" strokeDasharray="6 5" pointerEvents="none" />
       {active === "move" && centredX && <path d={`M${area.w / 2} 0V${area.h}`} {...line} stroke="#FF6B35" strokeWidth="2" />}
       {active === "move" && centredY && <path d={`M0 ${area.h / 2}H${area.w}`} {...line} stroke="#FF6B35" strokeWidth="2" />}
       {layers.map((layer) => {

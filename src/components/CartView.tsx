@@ -46,12 +46,12 @@ export function CartView() {
             const colour = getColour(line.product, line.colour);
             const sides = printSizes(line.design).length;
             return (
-              <li key={line.id} className="grid gap-6 border-b border-line py-8 sm:grid-cols-[1fr_14rem]">
+              <li key={line.id} className="grid gap-6 border-b border-line py-8 sm:grid-cols-[1fr_20rem]">
                 <div>
                   <div className="flex gap-3">
                     {(["front", "back"] as const).filter((s) => line.design[s].length).map((s) => (
                       <div key={s} className="w-full max-w-44 rounded-panel bg-soft p-2">
-                        <ProductPreview product={line.product} colour={line.colour} side={s} layers={line.design[s]} className="aspect-square w-full" label={`${line.product.name}, ${s}`} />
+                        <ProductPreview small method={line.options.method} product={line.product} colour={line.colour} side={s} layers={line.design[s]} className="aspect-square w-full" label={`${line.product.name}, ${s}`} />
                       </div>
                     ))}
                   </div>
@@ -61,11 +61,20 @@ export function CartView() {
                   <p className="mt-3"><span className="font-semibold">{formatPrice(line.total)}</span> <span className="text-quiet">for {line.qty}, {formatPrice(line.unit)} each</span></p>
                 </div>
                 <div>
-                  <SizeGrid
-                    sizes={line.product.sizes}
-                    value={line.sizes}
-                    onChange={(sizes) => update((s) => ({ cart: s.cart.map((l) => (l.id === line.id ? { ...l, sizes } : l)) }))}
-                  />
+                  {line.names ? (
+                    <div>
+                      <p className="font-semibold">A different name on each piece</p>
+                      <ol className="mt-2 max-h-56 list-decimal space-y-1 overflow-y-auto pl-6">
+                        {line.names.rows.map((n, i) => <li key={i}>{n.name}{line.product.sizes.length > 1 && <span className="text-quiet">, {n.size}</span>}</li>)}
+                      </ol>
+                    </div>
+                  ) : (
+                    <SizeGrid
+                      sizes={line.product.sizes}
+                      value={line.sizes}
+                      onChange={(sizes) => update((s) => ({ cart: s.cart.map((l) => (l.id === line.id ? { ...l, sizes } : l)) }))}
+                    />
+                  )}
                   <button
                     type="button"
                     className="mt-2 min-h-11 font-medium underline underline-offset-4"
