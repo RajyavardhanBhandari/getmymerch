@@ -24,7 +24,7 @@ export function KitBanner() {
 }
 
 const TILES = [
-  { name: "rail", alt: "T-shirts in seven colours on a rail", title: "T-shirts in 14 colours", text: "Mix colours in one order and keep the lower price.", href: `/shop/#${categoryAnchor("T-shirts and polos")}`, action: "Shop T-shirts" },
+  { name: "rail", alt: "T-shirts in five colours on a rail", title: "T-shirts in 14 colours", text: "Mix colours in one order and keep the lower price.", href: `/shop/#${categoryAnchor("T-shirts and polos")}`, action: "Shop T-shirts" },
   { name: "desk", alt: "A mug, a bottle and a notebook on an orange desk", title: "For the desk", text: "Mugs, bottles, notebooks and pens, from one piece.", href: `/shop/#${categoryAnchor("Drinkware")}`, action: "Shop drinkware" },
 ];
 

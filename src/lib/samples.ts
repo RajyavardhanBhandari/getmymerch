@@ -7,7 +7,7 @@ const words = (text: string, font: string, aspect: number, color = "auto"): Art 
 export const SAMPLES: Record<string, { art: Art; colour: string }> = {
   "classic-t-shirt": { colour: "yellow", art: words("BATCH OF\n2027", "anton", 1.62) },
   "polo-t-shirt": { colour: "navy", art: words("Café\nMonsoon", "lobster", 1.55) },
-  "pullover-hoodie": { colour: "black", art: words("chai first,\ncode later", "space", 2.4, "#FF6B35") },
+  "pullover-hoodie": { colour: "grey", art: words("OFF\nDUTY", "anton", 1.1) },
   "crew-sweatshirt": { colour: "lavender", art: words("SUNDAY\nRUN CLUB", "archivo", 2.4) },
   "baseball-cap": { colour: "forest", art: words("NIGHT OWLS", "bebas", 3.5, "#F4B400") },
   "cotton-tote-bag": { colour: "natural", art: words("more books,\nplease", "playfair", 2.5) },
