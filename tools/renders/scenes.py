@@ -25,12 +25,12 @@ def put(fn,color,loc=(0,0,0),yaw=0,roll=0,extra=None,scale=1):
 def tee_art(name,art,size,cz,kind='tee'):
     def f(): garment(kind)
     return f
-def print_on(objs,img,w,cz,cx=0):
+def print_on(objs,img,w,cz,cx=0,slot=0,flip=False):
     """Mix artwork into the fabric through the pattern coordinates."""
     im=bpy.data.images.load(img,check_existing=True); h=w*im.size[1]/im.size[0]
-    m=[o for o in objs if o.name.startswith('body')][0].data.materials[0]; N=m.node_tree; b=N.nodes['Principled BSDF']; col=b.inputs['Base Color'].default_value[:]
+    m=[o for o in objs if o.name.startswith('body')][0].data.materials[slot]; N=m.node_tree; b=N.nodes['Principled BSDF']; col=b.inputs['Base Color'].default_value[:]
     tc=N.nodes.new('ShaderNodeTexCoord'); mp=N.nodes.new('ShaderNodeMapping'); t=N.nodes.new('ShaderNodeTexImage'); t.image=im; t.extension='CLIP'; mx=N.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'
-    u0=(cx-w/2+.6)/W0; v0=(cz-h/2+.8)/H0; mp.vector_type='POINT'; mp.inputs['Scale'].default_value=(W0/w,H0/h,1); mp.inputs['Location'].default_value=(-u0*W0/w,-v0*H0/h,0)
+    u0=(cx-w/2+.6)/W0; v0=(cz-h/2+.8)/H0; mp.vector_type='POINT'; f=-1 if flip else 1; mp.inputs['Scale'].default_value=(f*W0/w,H0/h,1); mp.inputs['Location'].default_value=(1+u0*W0/w if flip else -u0*W0/w,-v0*H0/h,0)
     N.links.new(tc.outputs['UV'],mp.inputs[0]); N.links.new(mp.outputs[0],t.inputs[0]); mx.inputs[6].default_value=col; N.links.new(t.outputs['Color'],mx.inputs[7]); N.links.new(t.outputs['Alpha'],mx.inputs[0]); N.links.new(mx.outputs[2],b.inputs['Base Color'])
 def wall(color,y=.03,rough=.9,floor=None):
     m=solid('wall',hexl(color),rough)
@@ -53,18 +53,22 @@ def rail():
     cols=['#1B1B1D','#FAFAFA','#2457D6','#FF6B35','#1F4D3A','#FAFAFA','#1B1B1D']
     a=set(bpy.data.objects); garment('tee'); new=[o for o in bpy.data.objects if o not in a]
     x=np.linspace(-.17,.17,40); z=.012-.045*np.abs(x/.17)**1.3; h=tube('hang',np.c_[x,np.full(40,.0),z-.012],.008,wood); k=np.linspace(0,1.25*np.pi,30); hk=tube('hook',np.r_[[(0,0,0),(0,0,.03),(0,0,.07)],np.c_[.016-.016*np.cos(k)*1,np.zeros(30),.103+.020*np.sin(k)]],.0018,st); new+=[h,hk]
+    # Every shirt shares one finished mesh; only its colour differs, which keeps memory low.
+    for m in bpy.data.materials:
+        if m.get('part')=='body': N=m.node_tree; q=N.nodes.new('ShaderNodeObjectInfo'); N.links.new(q.outputs['Color'],N.nodes['Principled BSDF'].inputs['Base Color'])
+    for o in new:
+        for md in o.modifiers:
+            if md.type=='SUBSURF': md.levels=md.render_levels=min(1,md.render_levels)
+    dg=bpy.context.evaluated_depsgraph_get(); done=[(bpy.data.meshes.new_from_object(o.evaluated_get(dg),depsgraph=dg),o.matrix_world.copy()) for o in new]
     for i,col in enumerate(cols):
-        M=Matrix.Translation((-.62+i*.205,0,0))@Matrix.Rotation(math.radians(-52),4,'Z')
-        for o in new:
-            c=o.copy(); c.data=o.data.copy(); bpy.context.collection.objects.link(c); c.matrix_world=M@o.matrix_world
-            for j,m in enumerate(c.data.materials):
-                if m.get('part')=='body': q=m.copy(); q.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*hexl(col),1); c.data.materials[j]=q
+        M=Matrix.Translation((-.66+i*.22,0,0))@Matrix.Rotation(math.radians(-33),4,'Z')
+        for me,mw in done: c=bpy.data.objects.new('shirt',me); bpy.context.collection.objects.link(c); c.matrix_world=M@mw; c.color=(*hexl(col),1)
     for o in new: bpy.data.objects.remove(o)
     c=(0,0,-.27); s,cam=setup(RES,SPP,world=.4,transparent=False); s.render.resolution_y=int(RES*.625); area((-1.8,-2,1.4),c,(1.2,1.2),75); area((2,-1.5,.2),c,(1.2,1.8),16); aim(cam,c,1.45,1,2)
 def desk():
     wall('#FF6B35',.55,floor=0)
     put(mug,'#FAFAFA',(-.075,-.02,0),yaw=math.radians(8),extra=lambda:wrap(decal(HERE+E_,.050,(0,-.0414,.050)),.0414))
-    put(bottle,'#2563EB',(.065,.055,0),extra=lambda:wrap(decal(HERE+D,.040,(0,-.0358,.115)),.0358))
+    put(bottle,'#FAFAFA',(.065,.055,0),extra=lambda:wrap(decal(HERE+E_,.040,(0,-.0358,.115)),.0358))
     put(notebook,'#1B1B1D',(.185,.10,.104),yaw=math.radians(-14),extra=lambda:decal(HERE+LD,.09,(-.012,-.0099,.02)))
     c=(.055,0,.105); s,cam=setup(RES,SPP,world=.4,transparent=False); s.render.resolution_y=int(RES*.625); area((-.7,-.8,.9),c,(.45,.45),11); area((.9,-.6,.3),c,(.5,.7),2.4); aim(cam,c,.50,1,7,ortho=False); cam.data.lens=85; cam.location=Vector(c)+Vector((-.10,-1.15,.16)); cam.rotation_euler=(Vector(c)-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.dof.use_dof=True; cam.data.dof.focus_distance=1.12; cam.data.dof.aperture_fstop=5.6
 if __name__=='__main__':
