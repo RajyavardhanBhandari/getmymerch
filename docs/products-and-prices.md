@@ -1,0 +1,57 @@
+# Products and prices
+
+> All prices, fabric details and size charts are placeholders chosen for the first versions. Replace them with your printing partner's figures.
+
+## How a price is worked out
+
+```text
+price of one piece = product (by quality and quantity)
+                   + print for each printed side (by method, print size and quantity)
+```
+
+- Prices are in rupees and include GST.
+- A row of prices has five figures, for orders from **1, 5, 10, 25 and 50** pieces.
+- A print is *small* up to 100 cm², about 10 × 10 cm, and *large* above that. The size is the box around everything on that side.
+- Colours and sizes of the same design count together towards the quantity.
+- Orders above 100 pieces of one design need a quote (`MAX_DIRECT_QTY` in `pricing.ts`).
+
+Example: 10 classic T-shirts at 180 gsm with one small DTF print cost ₹259 + ₹75 = ₹334 each.
+
+## Change a price
+
+Open `src/lib/price-list.ts` and edit the figures. For example:
+
+```ts
+"classic-t-shirt": [
+  q("180", "Everyday", 180, "Mid-weight, for regular wear", [349, 299, 259, 229, 199]),
+//   id     name        gsm  note                            1    5    10   25   50 pieces
+```
+
+- **Add a quality:** add another `q(...)` line. Any number works; three or four read best. The one named “Everyday” is chosen first.
+- **Change a print method:** edit `METHODS` in the same file. `min` is the smallest order it is offered for.
+- **Change the quantity steps:** edit `QTY_BREAKS`. Every price row must then have the same number of figures.
+
+`npm test` fails if a price goes up with quantity, or a better quality costs less than a lower one. Some tests also check exact totals; update those when you change the T-shirt price on purpose.
+
+## Print methods
+
+| Method | From | Used on |
+|---|---|---|
+| DTF print | 1 piece | Clothing, caps, bags, desk mat |
+| Embroidery | 1 piece | Clothing, caps |
+| Screen print | 25 pieces | Clothing, bags |
+| UV print | 1 piece | Mugs, bottles, stationery, badges, keychains |
+| Laser engraving | 1 piece | Bottles, tumblers, pens, notebooks, keychains, name badges |
+
+## Change a product
+
+Products are in `ITEMS` in `src/lib/catalog.ts`. Colours are defined once in `C` at the top; add one there with its hex value, then list it on any product. No new pictures are needed for a new colour.
+
+## Add a product
+
+1. Add its pictures to `public/products/`. See [Product images](product-images.md).
+2. Add the picture name to `GarmentKind`, and a new entry to `ITEMS`.
+3. Set its print area: `w` and `h` in real millimetres, and `cx`, `top` and `scale` to place it on the picture, which is 1000 units wide. `scale` is units per millimetre.
+4. Add its qualities to `QUALITIES` in `price-list.ts` under the same slug.
+5. Optionally add sample words in `samples.ts`, so the card is not blank.
+6. Run `npm test`. It checks the pictures exist and the print area is on the product.

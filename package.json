@@ -1,8 +1,10 @@
 {
   "name": "getmymerch",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "assets": "node scripts/copy-brand-assets.mjs",
     "predev": "npm run assets",

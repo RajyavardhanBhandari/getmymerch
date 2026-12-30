@@ -1,0 +1,16 @@
+# GetMyMerch documentation
+
+| Read this | To |
+|---|---|
+| [Getting started](getting-started.md) | Run, test, build and publish the site |
+| [How the site is built](architecture.md) | Find your way around the code and the data |
+| [Products and prices](products-and-prices.md) | Change prices, qualities, colours, sizes, or add a product |
+| [Design studio](design-studio.md) | Understand and extend the customisation tool |
+| [Product images](product-images.md) | See how the pictures are made, and remake or replace them |
+| [Decisions](decisions.md) | Learn why things are the way they are |
+| [Contributing](../CONTRIBUTING.md) | Commit, name versions and release |
+| [Changelog](../CHANGELOG.md) | See what changed in each version |
+
+The product brief and brand rules are in the [main README](../README.md) and the [brand guidelines](../brand/GETMYMERCH_BRAND_GUIDELINES.md).
+
+**Keep these pages true.** A change that makes a page wrong updates that page in the same commit.

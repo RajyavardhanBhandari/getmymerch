@@ -402,24 +402,17 @@ A feature is not complete merely because its screen exists. It is done when:
 
 ## 15. Current Build
 
-The first version covers the homepage, shop, product pages, customization studio and cart. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
+Version 0.2.0 covers the homepage, shop, product pages, design studio and cart. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # pricing, print-area and cart rules
+npm test           # pricing, print-area, design and cart rules
 npm run build      # finished site in out/
 ```
 
-| To change | Edit |
-|---|---|
-| Prices, fabric qualities (GSM), print methods, quantity breaks | `src/lib/price-list.ts` |
-| Products, colours, sizes, print areas | `src/lib/catalog.ts` |
-| Price calculation, order limits | `src/lib/pricing.ts` |
+**All documentation is in [docs/](docs/README.md).** Start with [Getting started](docs/getting-started.md) to run or publish the site, and [Products and prices](docs/products-and-prices.md) to change what is sold. Changes are listed in the [changelog](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains commits and versions.
 
-- **All prices, fabric details and size charts are placeholders.** `IS_SAMPLE_CATALOG` in `src/lib/catalog.ts` controls the notice at the top of the site.
-- Price per piece = garment (by quality and quantity) + print (by method, print size and quantity, for each printed side).
-- Products are drawn in `src/components/Garment.tsx` until product photography exists.
-- Designs are saved in real millimetres. Shop cards, studio and cart are drawn from the same data, and the print file should be too.
+- **All prices, fabric details and size charts are placeholders.**
 - Designs, artwork and the cart are stored only in the visitor's browser. Nothing is uploaded yet.
-- Not built yet: orders API, payments, accounts, bulk quotes, print files and the admin panel. PDF artwork is not accepted yet.
+- Not built yet: orders API, payments, accounts, bulk quotes, print files and the admin panel.
