@@ -1,7 +1,9 @@
 import type { CSSProperties } from "react";
+import { Drift } from "./home/Drift";
 import { Hero } from "./home/Hero";
 import { PrintQuality } from "./home/PrintQuality";
 import { Categories, Range } from "./home/Range";
+import { Reviews } from "./home/Reviews";
 import { KitBanner, SceneTiles } from "./home/Scenes";
 import { StudioTour } from "./home/StudioTour";
 import { TeamPrices } from "./home/TeamPrices";
@@ -61,7 +63,9 @@ export function HomeView() {
         </ol>
       </section>
       <TeamPrices />
+      <Drift />
       <SceneTiles />
+      <Reviews />
       <PrintQuality />
       <section id="questions" className="wrap grid gap-8 pb-20 md:grid-cols-[1fr_1.6fr] md:pb-28">
         <h2>Questions people ask first</h2>
