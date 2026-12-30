@@ -14,7 +14,7 @@ export const SMALL_PRINT_CM2 = 100;
 
 export type PrintSize = "small" | "large";
 
-export type MethodId = "dtf" | "embroidery" | "screen";
+export type MethodId = "dtf" | "embroidery" | "screen" | "uv" | "engraving";
 
 export type PrintMethod = {
   id: MethodId;
@@ -46,6 +46,20 @@ export const METHODS: Record<MethodId, PrintMethod> = {
     note: "Solid colours at a lower price for larger orders.",
     min: 25,
     perSide: { small: [50, 50, 50, 50, 35], large: [70, 70, 70, 70, 50] },
+  },
+  uv: {
+    id: "uv",
+    name: "UV print",
+    note: "Full colour on hard surfaces. Good for logos and photos.",
+    min: 1,
+    perSide: { small: [90, 70, 55, 45, 35], large: [180, 145, 115, 95, 80] },
+  },
+  engraving: {
+    id: "engraving",
+    name: "Laser engraving",
+    note: "Cut into the surface in one metal tone. It does not wear off.",
+    min: 1,
+    perSide: { small: [110, 85, 65, 50, 40], large: [190, 150, 120, 100, 85] },
   },
 };
 
@@ -93,5 +107,47 @@ export const QUALITIES: Record<string, Quality[]> = {
     q("140", "Essential", 140, "Light, folds small", [149, 129, 109, 95, 85]),
     q("240", "Everyday", 240, "Sturdy, for daily use", [199, 175, 155, 139, 125]),
     q("340", "Premium", 340, "Heavy canvas, stands on its own", [289, 259, 235, 215, 195]),
+  ],
+  "ceramic-mug": [
+    q("ceramic", "Everyday", undefined, "325 ml glazed ceramic", [179, 159, 139, 125, 109]),
+    q("bone", "Premium", undefined, "325 ml, whiter glaze and a thicker wall", [249, 225, 199, 179, 159]),
+  ],
+  "steel-bottle": [
+    q("single", "Essential", undefined, "750 ml, single wall", [349, 319, 285, 259, 235]),
+    q("double", "Everyday", undefined, "500 ml, double wall, keeps drinks hot or cold", [549, 499, 459, 425, 389]),
+    q("copper", "Premium", undefined, "500 ml, double wall with a copper layer", [749, 689, 639, 595, 549]),
+  ],
+  "travel-tumbler": [
+    q("plastic", "Essential", undefined, "450 ml, steel outside, plastic inside", [299, 269, 245, 225, 199]),
+    q("steel", "Everyday", undefined, "450 ml, steel inside and out", [449, 409, 375, 345, 315]),
+  ],
+  "hardcover-notebook": [
+    q("70", "Essential", 70, "160 ruled pages", [199, 175, 155, 139, 125]),
+    q("80", "Everyday", 80, "192 ruled pages, smoother paper", [279, 249, 225, 205, 185]),
+    q("100", "Premium", 100, "192 thick pages that take ink well", [379, 345, 315, 289, 265]),
+  ],
+  "metal-pen": [
+    q("ball", "Everyday", undefined, "Ballpoint, lacquered body, in a box", [149, 129, 109, 95, 85]),
+    q("roller", "Premium", undefined, "Rollerball with more weight, in a box", [249, 225, 199, 179, 159]),
+  ],
+  "round-coaster": [
+    q("mdf", "Essential", undefined, "Printed board with a cork base", [79, 69, 59, 49, 42]),
+    q("ceramic", "Everyday", undefined, "Ceramic with a cork base", [119, 105, 95, 85, 75]),
+  ],
+  "desk-mat": [
+    q("2", "Everyday", undefined, "2 mm cloth top, 60 × 30 cm", [299, 269, 239, 215, 195]),
+    q("4", "Premium", undefined, "4 mm cushioned, 60 × 30 cm", [429, 389, 355, 325, 299]),
+  ],
+  "metal-keychain": [
+    q("alloy", "Everyday", undefined, "Metal frame with a coloured face", [99, 85, 75, 65, 55]),
+    q("brass", "Premium", undefined, "Heavier brass frame", [179, 159, 139, 125, 115]),
+  ],
+  "magnetic-name-badge": [
+    q("standard", "Everyday", undefined, "Domed face, two magnets", [129, 109, 95, 85, 75]),
+    q("wide", "Premium", undefined, "Metal rim, three magnets", [179, 159, 145, 129, 115]),
+  ],
+  "button-badge": [
+    q("pin", "Everyday", undefined, "58 mm with a safety pin", [49, 39, 32, 26, 22]),
+    q("magnet", "Premium", undefined, "58 mm with a magnet back", [79, 69, 59, 52, 46]),
   ],
 };
