@@ -1,0 +1,162 @@
+import type { PrintArea, Product, Side } from "./catalog.ts";
+import { SMALL_PRINT_CM2, type PrintSize } from "./price-list.ts";
+import type { Options } from "./pricing.ts";
+
+// A design is stored as data in real millimetres, so the shop cards, the studio,
+// the cart and the future print file are all drawn from the same numbers.
+
+type Placement = {
+  id: string;
+  /** Centre of the layer, in mm from the top-left of the print area. */
+  x: number;
+  y: number;
+  /** Size before rotation, in mm. */
+  w: number;
+  h: number;
+  /** Degrees, clockwise. */
+  rotation: number;
+};
+
+export type ImageLayer = Placement & { type: "image"; artworkId: string; removeBg: boolean };
+
+export type TextLayer = Placement & {
+  type: "text";
+  text: string;
+  font: string;
+  /** Hex colour, or "auto" for black or white depending on the garment. */
+  color: string;
+};
+
+export type Layer = ImageLayer | TextLayer;
+export type Design = Record<Side, Layer[]>;
+
+export const EMPTY_DESIGN: Design = { front: [], back: [] };
+
+/** Artwork the visitor carries around the shop, before it is placed on a product. */
+export type Art =
+  | { type: "image"; artworkId: string; removeBg: boolean; aspect: number }
+  | { type: "text"; text: string; font: string; color: string; aspect: number };
+
+export type Artwork = {
+  id: string;
+  name: string;
+  /** Reduced copy used on screen. The original file is stored separately, untouched. */
+  src: string;
+  /** Screen copy with a plain background removed, once asked for. */
+  srcNoBg?: string;
+  /** Pixel size of the original file. */
+  w: number;
+  h: number;
+  vector: boolean;
+};
+
+export const newId = () => crypto.randomUUID();
+
+const round = (n: number) => Math.round(n * 10) / 10;
+
+export function boundsOf(layer: Pick<Placement, "w" | "h" | "rotation">) {
+  const a = (layer.rotation * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(a));
+  const sin = Math.abs(Math.sin(a));
+  return { w: layer.w * cos + layer.h * sin, h: layer.w * sin + layer.h * cos };
+}
+
+/** Shrinks and moves a layer so that it always stays inside the print area. */
+export function keepInside<T extends Placement>(layer: T, area: PrintArea): T {
+  const full = boundsOf(layer);
+  const shrink = Math.min(1, area.w / full.w, area.h / full.h);
+  const halfW = (full.w * shrink) / 2;
+  const halfH = (full.h * shrink) / 2;
+  return {
+    ...layer,
+    w: layer.w * shrink,
+    h: layer.h * shrink,
+    x: Math.min(area.w - halfW, Math.max(halfW, layer.x)),
+    y: Math.min(area.h - halfH, Math.max(halfH, layer.y)),
+  };
+}
+
+export type Preset = "chest" | "centre" | "full";
+
+export const PRESETS: { id: Preset; label: string }[] = [
+  { id: "chest", label: "Left chest" },
+  { id: "centre", label: "Centre" },
+  { id: "full", label: "Full size" },
+];
+
+/** Small print areas (a cap, a polo chest) have no separate chest position. */
+export const presetsFor = (area: PrintArea, side: Side) =>
+  PRESETS.filter((p) => p.id !== "chest" || (side === "front" && area.w >= 280 && area.h >= 350));
+
+export function placeAt(area: PrintArea, aspect: number, preset: Preset) {
+  const fit = (maxW: number, maxH: number) => {
+    const w = Math.min(maxW, maxH * aspect);
+    return { w, h: w / aspect };
+  };
+  if (preset === "chest") {
+    const size = fit(90, 90);
+    // The wearer's left is on the right as we look at the garment.
+    return { ...size, x: area.w - 60, y: 60, rotation: 0 };
+  }
+  if (preset === "full") {
+    const size = fit(area.w, area.h);
+    return { ...size, x: area.w / 2, y: size.h / 2, rotation: 0 };
+  }
+  const size = fit(area.w * 0.8, area.h * 0.6);
+  // Tall areas look right with the artwork at chest height, not in the exact middle.
+  const y = area.h > 300 ? Math.max(size.h / 2, area.h * 0.34) : area.h / 2;
+  return { ...size, x: area.w / 2, y, rotation: 0 };
+}
+
+export function artToLayer(art: Art, area: PrintArea, preset: Preset = "centre"): Layer {
+  const { aspect, ...content } = art;
+  return { id: newId(), ...content, ...placeAt(area, aspect, preset) };
+}
+
+/** Resolution of the original file at its printed size. */
+export function printDpi(layer: Placement, artwork: Artwork) {
+  return Math.floor(artwork.w / (layer.w / 25.4));
+}
+
+export type FileQuality = "vector" | "great" | "soft" | "low";
+
+export function qualityOf(layer: Placement, artwork: Artwork): FileQuality {
+  if (artwork.vector) return "vector";
+  const dpi = printDpi(layer, artwork);
+  return dpi >= 200 ? "great" : dpi >= 120 ? "soft" : "low";
+}
+
+/** Largest width, in mm, that still prints at the given resolution. */
+export const maxWidthAt = (artwork: Artwork, dpi: number) => Math.floor((artwork.w / dpi) * 25.4);
+
+/** Print size class of each printed side, from the box around everything on that side. */
+export function printSizes(design: Design): PrintSize[] {
+  return [design.front, design.back].filter((side) => side.length).map((side) => {
+    const boxes = side.map((l) => ({ ...boundsOf(l), x: l.x, y: l.y }));
+    const w = Math.max(...boxes.map((b) => b.x + b.w / 2)) - Math.min(...boxes.map((b) => b.x - b.w / 2));
+    const h = Math.max(...boxes.map((b) => b.y + b.h / 2)) - Math.min(...boxes.map((b) => b.y - b.h / 2));
+    return (w * h) / 100 <= SMALL_PRINT_CM2 + 0.01 ? "small" : "large";
+  });
+}
+
+/** Identical artwork and placement, in the same quality and print method, gives one key, so its colours share a quantity price. */
+export function designKey(product: Product, design: Design, options: Options) {
+  const strip = (layers: Layer[]) =>
+    layers.map((layer) => {
+      const { id: _id, ...rest } = layer;
+      void _id;
+      return Object.entries(rest)
+        .map(([k, v]) => [k, typeof v === "number" ? round(v) : v])
+        .sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
+    });
+  return JSON.stringify([product.slug, options.quality, options.method, strip(design.front), strip(design.back)]);
+}
+
+/** Black or white, whichever reads better on the garment. */
+export function inkFor(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#111111" : "#FFFFFF";
+}

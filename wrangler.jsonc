@@ -1,0 +1,6 @@
+{
+  // Static site only. The orders API will be added here as a Worker.
+  "name": "getmymerch",
+  "compatibility_date": "2026-12-18",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" }
+}

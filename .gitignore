@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.wrangler/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+# Copied from brand/assets by scripts/copy-brand-assets.mjs
+public/brand/
