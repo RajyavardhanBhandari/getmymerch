@@ -193,7 +193,7 @@ const ITEMS: Omit<Product, "qualities">[] = [
     ],
     colours: [C.white, C.black, C.blue, C.orange, C.forest, C.sky],
     sizes: ONE_SIZE,
-    areas: { front: { cx: 410, top: 262, scale: 6.667, w: 58, h: 68 } },
+    areas: { front: { cx: 402, top: 275, scale: 6.667, w: 48, h: 64 } },
     methods: ["uv"],
   },
   {

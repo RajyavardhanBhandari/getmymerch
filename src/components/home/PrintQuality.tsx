@@ -18,8 +18,8 @@ function Mark({ pixels }: { pixels: number }) {
       if (!canvas) return;
       canvas.width = pixels;
       canvas.height = Math.round((pixels * 360) / 290);
-      // The emblem is the left 29% of the primary logo. The icon-only file clips its lower curve.
-      canvas.getContext("2d")!.drawImage(img, 0, 0, img.naturalWidth * 0.29, img.naturalHeight, 0, 0, canvas.width, canvas.height);
+      // The emblem is the left 29% of the primary logo; the canvas edge crops the rest. The icon-only file clips its lower curve.
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width / 0.29, canvas.height);
     };
     img.src = "/brand/logo/getmymerch-logo.svg";
   }, [pixels]);

@@ -1,3 +1,4 @@
+import { asset } from "./assets";
 import { getColour, sidesOf, type Product } from "./catalog";
 import { arcOf, inkFor, type Artwork, type Design, type Layer, type TextLayer } from "./design";
 import { getFont } from "./fonts";
@@ -77,7 +78,7 @@ export async function drawMockup(product: Product, design: Design, colour: strin
   out.fillRect(0, 0, sheet.width, sheet.height);
   const { hex, name } = getColour(product, colour);
   for (const [i, side] of sides.entries()) {
-    const picture = (layer: string) => load(`/products/${product.kind}-${side}-${layer}.webp`);
+    const picture = (layer: string) => load(asset(`/products/${product.kind}-${side}-${layer}.webp`));
     const [mask, shade, shadow] = await Promise.all([picture("mask"), picture("shade"), picture("shadow")]);
     const cloth = document.createElement("canvas");
     cloth.width = cloth.height = S;
@@ -97,7 +98,7 @@ export async function drawMockup(product: Product, design: Design, colour: strin
     out.drawImage(cloth, i * S, 0);
     out.drawImage(shade, i * S, 0, S, S);
   }
-  const logo = await load("/brand/logo/getmymerch-logo.svg").catch(() => null);
+  const logo = await load(asset("/brand/logo/getmymerch-logo.svg")).catch(() => null);
   if (logo) out.drawImage(logo, 28, S + 6, 306, 110);
   out.fillStyle = "#5C5C66";
   out.textAlign = "right";

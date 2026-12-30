@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { asset } from "@/lib/assets";
 import type { GarmentKind, Side } from "@/lib/catalog";
 
 // Products are 3D renders made for this store. Each view has two pictures: a mask with
@@ -11,7 +12,7 @@ const FULL_VIEW = "0 0 1000 1000";
 
 
 export const productImage = (kind: GarmentKind, side: Side, layer: "mask" | "shade" | "shadow", small?: boolean) =>
-  `/products/${kind}-${side}-${layer}${small && layer !== "shadow" ? "-sm" : ""}.webp`;
+  asset(`/products/${kind}-${side}-${layer}${small && layer !== "shadow" ? "-sm" : ""}.webp`);
 
 export function Garment({
   kind,

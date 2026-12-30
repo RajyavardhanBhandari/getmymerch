@@ -305,7 +305,7 @@ function Editor({ product }: { product: Product }) {
             <>
               <div>
                 <h2 className="font-sans text-base tracking-normal md:text-base">Product</h2>
-                <ul className="-mx-5 mt-2 grid snap-x auto-cols-[6.25rem] grid-flow-col grid-rows-1 gap-2 overflow-x-auto px-5 pb-2 md:-mx-6 md:grid-rows-2 md:px-6">
+                <ul className="-mx-5 mt-2 grid snap-x auto-cols-[6.25rem] grid-flow-col grid-rows-1 gap-2 scroll-px-5 overflow-x-auto px-5 pb-2 md:-mx-6 md:scroll-px-6 md:grid-rows-2 md:px-6">
                   {PRODUCTS.map((p) => (
                     <li key={p.slug} className="snap-start">
                       <button type="button" aria-pressed={p.slug === product.slug} onClick={() => p.slug !== product.slug && carryTo(p.slug)} className="w-full rounded-control border border-ink/20 p-1 hover:border-ink aria-pressed:border-ink aria-pressed:ring-1 aria-pressed:ring-ink">
@@ -334,9 +334,9 @@ function Editor({ product }: { product: Product }) {
             <>
               <div>
                 <div className="grid grid-cols-2 gap-3">
-                  <UploadButton upload={upload}>{layers.length ? "Add file" : "Add your logo"}</UploadButton>
+                  <UploadButton upload={upload}>{layers.length ? "Add file" : "Add logo"}</UploadButton>
                   <button type="button" className="btn btn-quiet" onClick={addText}><Type size={20} aria-hidden /> Add text</button>
-                  {([["designs", "Ready designs", Sparkle], ["shapes", "Icons", Shapes]] as const).map(([id, label, Icon]) => (
+                  {([["designs", "Designs", Sparkle], ["shapes", "Icons", Shapes]] as const).map(([id, label, Icon]) => (
                     <button key={id} type="button" aria-expanded={panelOpen === id} className="btn btn-quiet aria-expanded:border-ink aria-expanded:bg-ink aria-expanded:text-white" onClick={() => setPanelOpen(panelOpen === id ? null : id)}><Icon size={20} aria-hidden /> {label}</button>
                   ))}
                 </div>

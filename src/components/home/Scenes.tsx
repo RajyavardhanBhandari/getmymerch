@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { asset } from "@/lib/assets";
 import { categoryAnchor } from "@/lib/catalog";
 
 const Picture = ({ name, alt, className }: { name: string; alt: string; className: string }) => (
   // eslint-disable-next-line @next/next/no-img-element -- static export, already sized and compressed
-  <img src={`/scenes/${name}.webp`} alt={alt} width="1600" height="1000" loading="lazy" className={className} />
+  <img src={asset(`/scenes/${name}.webp`)} alt={alt} width="1600" height="1000" loading="lazy" className={className} />
 );
 
 /** The kit picture runs into a panel of the same blue, so both read as one banner. */
