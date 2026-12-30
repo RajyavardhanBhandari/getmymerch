@@ -9,6 +9,9 @@ import {
 } from "../src/lib/design.ts";
 import { METHODS } from "../src/lib/price-list.ts";
 import { nextBreak, priceBands, unitPrice, type Options } from "../src/lib/pricing.ts";
+import { progressOf } from "../src/lib/motion.ts";
+import { reviewsToShow } from "../src/lib/reviews.ts";
+import { TURN_FRAMES, frameAt, loadOrder } from "../src/lib/turn.ts";
 
 const tee = getProduct("classic-t-shirt")!;
 const art = { type: "text", text: "Hi", font: "space", color: "auto", aspect: 2 } as const;
@@ -164,4 +167,32 @@ test("automatic ink contrasts with every garment colour", () => {
   assert.equal(inkFor("#FAFAFA"), "#111111");
   assert.equal(inkFor("#1B1B1D"), "#FFFFFF");
   assert.equal(inkFor("#FF6B35"), "#111111");
+});
+
+test("sample reviews need the preview switch, and real ones replace them", () => {
+  assert.equal(reviewsToShow([], false).list.length, 0);
+  const preview = reviewsToShow([], true);
+  assert.ok(preview.sample && preview.list.length > 0);
+  for (const r of preview.list) assert.ok(r.words.startsWith("Sample card.") && r.name === "Customer name");
+  const real = [{ words: "Good.", name: "A", about: "B" }];
+  assert.deepEqual(reviewsToShow(real, true), { list: real, sample: false });
+});
+
+test("the turning T-shirt loads a coarse turn first and always finds the nearest frame", () => {
+  const order = loadOrder(TURN_FRAMES);
+  assert.deepEqual([...order].sort((a, b) => a - b), Array.from({ length: TURN_FRAMES }, (_, i) => i));
+  assert.deepEqual(order.slice(0, 5), [0, 8, 16, 24, 32]);
+  const first = new Set(order.slice(0, 5));
+  assert.equal(frameAt(0.21, (i) => first.has(i)), 8);
+  assert.equal(frameAt(-0.01, () => true), 0);
+  assert.equal(frameAt(1.5, () => true), TURN_FRAMES / 2);
+  assert.equal(frameAt(0, () => false), -1);
+});
+
+test("scroll progress runs from 0 to 1", () => {
+  assert.equal(progressOf("leave", 100, 600, 800, 0), 0);
+  assert.equal(progressOf("leave", -600, 600, 800, 700), 1);
+  assert.equal(progressOf("pin", -1200, 2000, 800), 1);
+  assert.equal(progressOf(undefined, 800, 400, 800), 0);
+  assert.equal(progressOf(undefined, -400, 400, 800), 1);
 });

@@ -7,6 +7,7 @@ import { Reviews } from "./home/Reviews";
 import { KitBanner, SceneTiles } from "./home/Scenes";
 import { StudioTour } from "./home/StudioTour";
 import { TeamPrices } from "./home/TeamPrices";
+import { Turntable } from "./home/Turntable";
 
 const FACTS = [
   ["Order from one piece", "No minimum on most print methods"],
@@ -46,6 +47,7 @@ export function HomeView() {
       <Categories />
       <Range />
       <KitBanner />
+      <Turntable />
       <StudioTour />
       <section id="how-it-works" className="wrap pb-16 md:pb-24">
         <h2>How it works</h2>
