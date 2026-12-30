@@ -1,0 +1,4 @@
+bpy==4.5.18
+numpy
+scipy
+pillow
