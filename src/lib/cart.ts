@@ -2,6 +2,8 @@ import { getProduct, type Product } from "./catalog.ts";
 import { printSizes, type Design } from "./design.ts";
 import { MAX_DIRECT_QTY, countPieces, nextBreak, resolveOptions, unitPrice, type Options, type Sizes } from "./pricing.ts";
 
+export type PieceName = { name: string; size: string };
+
 export type CartLine = {
   id: string;
   slug: string;
@@ -12,13 +14,15 @@ export type CartLine = {
   /** The exact version the customer confirmed. Later edits never change it. */
   design: Design;
   sizes: Sizes;
+  /** Set when one text layer changes from piece to piece. There is one row per piece. */
+  names?: { layerId: string; rows: PieceName[] };
   confirmedAt: string;
 };
 
 export type PricedLine = CartLine & { product: Product; qty: number; unit: number; total: number };
 
 export function addToCart(cart: CartLine[], line: CartLine): CartLine[] {
-  const match = cart.find((l) => l.key === line.key && l.colour === line.colour);
+  const match = cart.find((l) => l.key === line.key && l.colour === line.colour && !l.names && !line.names);
   if (!match) return [...cart, line];
   const sizes = { ...match.sizes };
   for (const [size, n] of Object.entries(line.sizes)) sizes[size] = (sizes[size] ?? 0) + n;

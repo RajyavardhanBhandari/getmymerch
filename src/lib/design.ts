@@ -25,9 +25,17 @@ export type TextLayer = Placement & {
   font: string;
   /** Hex colour, or "auto" for black or white depending on the garment. */
   color: string;
+  outline?: string;
+  /** Total bend in degrees. Above zero arches up, below zero hangs down. Curved text is one line. */
+  curve?: number;
+  /** Length of curved text divided by its letter size. */
+  run?: number;
 };
 
-export type Layer = ImageLayer | TextLayer;
+/** An icon or shape from lib/shapes, in one colour. */
+export type ShapeLayer = Placement & { type: "shape"; shape: string; color: string; filled?: boolean };
+
+export type Layer = ImageLayer | TextLayer | ShapeLayer;
 export type Design = Record<Side, Layer[]>;
 
 export const EMPTY_DESIGN: Design = { front: [], back: [] };
@@ -76,6 +84,40 @@ export function keepInside<T extends Placement>(layer: T, area: PrintArea): T {
   };
 }
 
+/** Box and radius of curved text whose letters are one unit tall. */
+export function arcOf(run: number, curve: number) {
+  const bend = (Math.min(300, Math.max(10, Math.abs(curve))) * Math.PI) / 180;
+  const up = curve > 0;
+  // Letters rise 0.78 above the baseline and drop 0.24 below it.
+  const r = Math.max(run / bend, up ? 0.3 : 0.9);
+  const outer = r + (up ? 0.78 : 0.24);
+  const inner = Math.max(0, r - (up ? 0.24 : 0.78));
+  const half = Math.min(Math.PI, run / r / 2);
+  const w = 2 * outer * (half < Math.PI / 2 ? Math.sin(half) : 1) + 0.1;
+  const h = outer - (half < Math.PI / 2 ? inner : outer) * Math.cos(half);
+  return { r, outer, half, w, h, up };
+}
+
+/** Keeps a whole group of layers together while moving it to a different print area. */
+export function fitLayers(layers: Layer[], to: PrintArea, fresh = true): Layer[] {
+  if (!layers.length) return [];
+  const boxes = layers.map((l) => ({ ...boundsOf(l), x: l.x, y: l.y }));
+  const left = Math.min(...boxes.map((b) => b.x - b.w / 2));
+  const right = Math.max(...boxes.map((b) => b.x + b.w / 2));
+  const top = Math.min(...boxes.map((b) => b.y - b.h / 2));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.h / 2));
+  const place = placeAt(to, (right - left) / (bottom - top), "centre");
+  const k = place.w / (right - left);
+  return layers.map((l) => ({
+    ...l,
+    id: fresh ? newId() : l.id,
+    x: place.x + (l.x - (left + right) / 2) * k,
+    y: place.y + (l.y - (top + bottom) / 2) * k,
+    w: l.w * k,
+    h: l.h * k,
+  }));
+}
+
 export type Preset = "chest" | "centre" | "full";
 
 export const PRESETS: { id: Preset; label: string }[] = [
@@ -86,7 +128,7 @@ export const PRESETS: { id: Preset; label: string }[] = [
 
 /** Small print areas (a cap, a polo chest) have no separate chest position. */
 export const presetsFor = (area: PrintArea, side: Side) =>
-  PRESETS.filter((p) => p.id !== "chest" || (side === "front" && area.w >= 280 && area.h >= 350));
+  PRESETS.filter((p) => p.id !== "chest" || (side === "front" && area.w >= 280 && area.w < 400 && area.h >= 350));
 
 export function placeAt(area: PrintArea, aspect: number, preset: Preset) {
   const fit = (maxW: number, maxH: number) => {
@@ -102,7 +144,9 @@ export function placeAt(area: PrintArea, aspect: number, preset: Preset) {
     const size = fit(area.w, area.h);
     return { ...size, x: area.w / 2, y: size.h / 2, rotation: 0 };
   }
-  const size = fit(area.w * 0.8, area.h * 0.6);
+  // Small areas on pens, badges and mugs have little to spare, so artwork fills more of them.
+  const snug = area.h < 100;
+  const size = area.round ? fit(area.w * 0.86, area.h * 0.62) : fit(area.w * (snug ? 0.92 : 0.8), area.h * (snug ? 0.86 : 0.6));
   // Tall areas look right with the artwork at chest height, not in the exact middle.
   const y = area.h > 300 ? Math.max(size.h / 2, area.h * 0.34) : area.h / 2;
   return { ...size, x: area.w / 2, y, rotation: 0 };

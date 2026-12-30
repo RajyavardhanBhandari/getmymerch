@@ -1,10 +1,11 @@
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addToCart, priceCart, type CartLine } from "../src/lib/cart.ts";
 import { PRODUCTS, getProduct, sidesOf } from "../src/lib/catalog.ts";
 import {
-  EMPTY_DESIGN, artToLayer, boundsOf, designKey, inkFor, keepInside, placeAt, printSizes, qualityOf,
-  type Artwork, type Design,
+  EMPTY_DESIGN, arcOf, artToLayer, boundsOf, designKey, fitLayers, inkFor, keepInside, placeAt, printSizes, qualityOf,
+  type Artwork, type Design, type Layer,
 } from "../src/lib/design.ts";
 import { METHODS } from "../src/lib/price-list.ts";
 import { nextBreak, priceBands, unitPrice, type Options } from "../src/lib/pricing.ts";
@@ -104,12 +105,51 @@ test("artwork always stays inside the print area", () => {
     }
 });
 
-test("print areas fit on the garment drawing", () => {
+test("print areas fit on the product picture", () => {
   for (const p of PRODUCTS)
     for (const side of sidesOf(p)) {
       const a = p.areas[side]!;
-      assert.ok(a.cx - (a.w * a.scale) / 2 > 230 && a.cx + (a.w * a.scale) / 2 < 770, p.slug);
+      const half = (a.w * a.scale) / 2;
+      assert.ok(a.cx - half > 80 && a.cx + half < 920 && a.top > 100 && a.top + a.h * a.scale < 930, `${p.slug} ${side}`);
     }
+});
+
+test("every product has its pictures", () => {
+  for (const p of PRODUCTS)
+    for (const side of sidesOf(p))
+      for (const file of ["mask", "mask-sm", "shade", "shade-sm", "shadow"])
+        assert.ok(existsSync(`public/products/${p.kind}-${side}-${file}.webp`), `${p.kind}-${side}-${file}`);
+});
+
+test("a design keeps its shape and fits when it moves to any product", () => {
+  const group: Layer[] = [
+    { ...oneSide.front[0]!, id: "1", x: 60, y: 60, w: 100, h: 40, rotation: 0 },
+    { ...oneSide.front[0]!, id: "2", x: 160, y: 140, w: 60, h: 60, rotation: 45 },
+  ];
+  for (const p of PRODUCTS)
+    for (const side of sidesOf(p)) {
+      const area = p.areas[side]!;
+      const moved = fitLayers(group, area);
+      assert.ok(Math.abs(moved[0]!.w / moved[1]!.w - 100 / 60) < 0.001);
+      for (const l of moved) {
+        const b = boundsOf(l);
+        assert.ok(l.x - b.w / 2 > -0.01 && l.x + b.w / 2 < area.w + 0.01 && l.y - b.h / 2 > -0.01 && l.y + b.h / 2 < area.h + 0.01, p.slug);
+      }
+    }
+});
+
+test("curved text gets a box that grows taller as it bends", () => {
+  const flat = arcOf(6, 20);
+  const bent = arcOf(6, 160);
+  assert.ok(flat.h < bent.h && flat.w > bent.w);
+  assert.ok(Math.abs(arcOf(6, -160).w - bent.w) < 1.5);
+});
+
+test("lines with a name on each piece stay separate in the cart", () => {
+  const names = { layerId: "a", rows: [{ name: "Kavya", size: "M" }] };
+  const cart = addToCart([line({ sizes: { M: 2 } })], line({ id: "9", sizes: { M: 1 }, names }));
+  assert.equal(cart.length, 2);
+  assert.equal(priceCart(cart).pieces, 3);
 });
 
 test("print quality follows real resolution", () => {
