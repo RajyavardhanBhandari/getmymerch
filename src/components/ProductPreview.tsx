@@ -139,6 +139,7 @@ export function ProductPreview({
   label?: string;
   className?: string;
   small?: boolean;
+  lazy?: boolean;
 }) {
   const id = useId().replace(/[^\w-]/g, "");
   const artworks = useStore((s) => s.artworks);

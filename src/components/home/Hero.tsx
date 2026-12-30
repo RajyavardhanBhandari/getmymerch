@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
 import { getProduct } from "@/lib/catalog";
 import { EMPTY_DESIGN, artToLayer, type Art } from "@/lib/design";
 import { getState, update, useStore } from "@/lib/store";
 import { ArtworkField, artFromUpload, useUpload } from "../ArtworkField";
+import { productImage } from "../Garment";
 import { ProductPreview } from "../ProductPreview";
 import { Swatches } from "../Swatches";
 
 const tee = getProduct("classic-t-shirt")!;
+const LAYERS = ["shadow", "mask", "shade"] as const;
 const OPENING: Art = { type: "text", text: "yours.", font: "space", color: "auto", aspect: 2.78 };
 
 /** The rest of the range, standing around the T-shirt with the same artwork. */
@@ -40,6 +43,23 @@ export function Hero() {
   const [over, setOver] = useState(false);
   const shown = art ?? OPENING;
 
+  // The light pictures come with the page. Sharper ones replace them afterwards.
+  LAYERS.forEach((l) => preload(productImage(tee.kind, "front", l, true), { as: "image", fetchPriority: "high" }));
+  const [sharp, setSharp] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    const fetchSharp = () => void Promise.all((["mask", "shade"] as const).map((l) => {
+      const img = new Image();
+      img.src = productImage(tee.kind, "front", l);
+      return img.decode();
+    })).then(() => { if (!gone) setSharp(true); }, () => {});
+    // Phones wait for the first scroll, which keeps mobile data for what people look at.
+    const when = innerWidth < 768 ? "scroll" : "load";
+    if (when === "load" && document.readyState === "complete") fetchSharp();
+    else addEventListener(when, fetchSharp, { once: true, passive: true });
+    return () => { gone = true; removeEventListener(when, fetchSharp); };
+  }, []);
+
   return (
     <section
       className={`overflow-hidden transition-colors duration-200 ${over ? "bg-blue/15" : "bg-soft"}`}
@@ -66,7 +86,7 @@ export function Hero() {
           </div>
         </div>
         <div className="mx-auto w-full max-w-[640px] max-md:mt-4">
-          <div data-scroll="leave" data-tilt className="tilt relative aspect-square [--lean:16deg]">
+          <div data-scroll="leave" data-tilt className="tilt relative aspect-square [--lean:16deg] max-md:[--sweep:44deg]">
             {/* The sweep from the brand emblem, drawn around the product. */}
             <svg viewBox="0 0 620 620" aria-hidden className="sweep orbit absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
               <path d="M92 470C-4 330 30 150 180 62" pathLength="1" stroke="#2563EB" strokeWidth="22" />
@@ -74,6 +94,7 @@ export function Hero() {
               <path d="M112 548C232 640 420 634 536 516" pathLength="1" stroke="#FF6B35" strokeWidth="22" />
             </svg>
             <ProductPreview
+              small={!sharp}
               product={tee}
               colour={colour}
               art={shown}

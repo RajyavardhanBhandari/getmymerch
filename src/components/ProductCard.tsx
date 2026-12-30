@@ -15,7 +15,7 @@ export function ProductCard({ product, art, colour }: { product: Product; art?: 
   return (
     <article data-rise data-tilt className="group relative">
       <div className="tilt overflow-hidden rounded-panel bg-soft p-2 md:p-4">
-        <ProductPreview small product={product} colour={shown} art={art} className="aspect-square w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]" />
+        <ProductPreview small lazy product={product} colour={shown} art={art} className="aspect-square w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]" />
       </div>
       <h3 className="mt-3 text-base leading-snug md:text-lg">
         <Link href={`/products/${product.slug}/`} className="underline-offset-4 group-hover:underline after:absolute after:inset-0">

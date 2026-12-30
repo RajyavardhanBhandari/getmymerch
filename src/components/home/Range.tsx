@@ -25,14 +25,14 @@ const FEATURED = [
 export function Categories() {
   return (
     <nav aria-label="Product types" className="wrap pt-10 md:pt-14">
-      <ul className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:px-0">
+      <ul data-near className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:px-0">
         {CATEGORIES.map((c) => {
           const [slug, colour] = FACES[c]!;
           return (
             <li key={c} className="w-28 shrink-0 md:w-auto">
               <Link href={`/shop/#${categoryAnchor(c)}`} className="group block text-center">
                 <span className="block rounded-panel bg-soft p-2 transition-colors duration-200 group-hover:bg-line">
-                  <ProductPreview small product={getProduct(slug)!} colour={colour} className="aspect-square w-full" />
+                  <ProductPreview small lazy product={getProduct(slug)!} colour={colour} className="aspect-square w-full" />
                 </span>
                 <span className="mt-2 block text-[0.9375rem] leading-tight font-medium underline-offset-4 group-hover:underline">{c}</span>
               </Link>

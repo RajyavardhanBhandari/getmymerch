@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "export",
   trailingSlash: true,
+  // One request fewer before the first paint.
+  experimental: { inlineCss: true },
   images: { unoptimized: true },
 };
 

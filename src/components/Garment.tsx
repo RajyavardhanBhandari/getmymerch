@@ -1,6 +1,9 @@
+"use client";
+
 import { useId, type ReactNode } from "react";
 import { asset } from "@/lib/assets";
 import type { GarmentKind, Side } from "@/lib/catalog";
+import { useNear } from "@/lib/near";
 
 // Products are 3D renders made for this store. Each view has two pictures: a mask with
 // the outline, and a shade layer with folds, stitching, highlights and fixed parts such
@@ -24,6 +27,7 @@ export function Garment({
   label,
   className,
   small,
+  lazy,
 }: {
   kind: GarmentKind;
   side?: Side;
@@ -36,13 +40,17 @@ export function Garment({
   className?: string;
   /** Lighter pictures for cards and thumbnails. */
   small?: boolean;
+  /** Draws nothing until it is close to the screen, so the first view loads quickly. */
+  lazy?: boolean;
 }) {
+  const [ref, near] = useNear<SVGSVGElement>(!!lazy);
   const id = useId().replace(/[^\w-]/g, "");
   const picture = (layer: "mask" | "shade" | "shadow") => (
     <image href={productImage(kind, side, layer, small)} width="1000" height="1000" pointerEvents="none" />
   );
   return (
     <svg
+      ref={ref}
       viewBox={viewBox}
       overflow={viewBox === FULL_VIEW ? "visible" : "hidden"}
       className={className}
@@ -50,15 +58,19 @@ export function Garment({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
-        {picture("mask")}
-      </mask>
-      {picture("shadow")}
-      <g mask={`url(#${id})`}>
-        <rect width="1000" height="1000" fill={hex} />
-        {children}
-      </g>
-      {picture("shade")}
+      {near && (
+        <>
+          <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+            {picture("mask")}
+          </mask>
+          {picture("shadow")}
+          <g mask={`url(#${id})`}>
+            <rect width="1000" height="1000" fill={hex} />
+            {children}
+          </g>
+          {picture("shade")}
+        </>
+      )}
       {overlay}
     </svg>
   );

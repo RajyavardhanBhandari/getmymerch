@@ -13,7 +13,7 @@ export function Marquee({ rows, seconds = 60, name, className = "" }: { rows: Re
   return (
     <div className={`marquee relative ${paused ? "is-paused" : ""} ${className}`}>
       {rows.map((row, i) => (
-        <div key={i} className="marquee-window">
+        <div key={i} data-near className="marquee-window">
           <div data-marquee="off" className="marquee-track" style={{ animationDuration: `${seconds + i * 9}s`, animationDirection: i % 2 ? "reverse" : "normal" }}>
             <ul className="marquee-set">{row}</ul>
             <ul className="marquee-set" aria-hidden inert>{row}</ul>

@@ -66,8 +66,8 @@
 /* Hero: the ring draws itself, the products swing out from behind the T-shirt, then travel round it on scroll. */
 .sweep path { stroke-dasharray: 1; animation: ring 0.9s 0.1s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
 @keyframes ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.orbit { transform: rotate(calc(var(--p, 0) * 80deg)); }
-.orbit-item { transform: rotate(calc(var(--p, 0) * -80deg)); }
+.orbit { transform: rotate(calc(var(--p, 0) * var(--sweep, 80deg))); }
+.orbit-item { transform: rotate(calc(var(--p, 0) * -1 * var(--sweep, 80deg))); }
 .fly-out { animation: fly-out 0.75s cubic-bezier(0.2, 1.1, 0.35, 1) backwards; }
 @keyframes fly-out { from { transform: translate(var(--from)) rotate(-50deg) scale(0.35); } }
 
