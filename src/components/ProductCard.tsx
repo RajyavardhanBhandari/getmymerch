@@ -23,8 +23,8 @@ export function ProductCard({ product, art, colour }: { product: Product; art?: 
         </Link>
       </h3>
       <p className="mt-0.5 text-[0.9375rem] text-quiet">
-        <span className="font-semibold text-ink">{formatPrice(lowestPrice(product, 1))}</span> for one
-        <span className="block">{formatPrice(lowestPrice(product, 50))} each for 50</span>
+        From <span className="font-semibold text-ink">{formatPrice(lowestPrice(product, 1))}</span> for one
+        <span className="block">From {formatPrice(lowestPrice(product, 50))} each for 50</span>
       </p>
       <ul className="mt-2 flex items-center gap-1" aria-label={`${product.colours.length} colours`}>
         {product.colours.slice(0, SHOWN).map((c) => (
