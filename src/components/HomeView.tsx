@@ -1,7 +1,16 @@
 import { Hero } from "./home/Hero";
 import { PrintQuality } from "./home/PrintQuality";
-import { Range } from "./home/Range";
+import { Categories, Range } from "./home/Range";
+import { KitBanner, SceneTiles } from "./home/Scenes";
+import { StudioTour } from "./home/StudioTour";
 import { TeamPrices } from "./home/TeamPrices";
+
+const FACTS = [
+  ["Order from one piece", "No minimum on most print methods"],
+  ["Prices up front", "They drop at 5, 10, 25 and 50 pieces"],
+  ["Checked by a person", "Before anything is printed"],
+  ["No sign-up to design", "Your work is saved in this browser"],
+] as const;
 
 const STEPS = [
   { title: "Choose", text: "Pick a product, its fabric weight and a print method. The price updates as you go." },
@@ -11,7 +20,7 @@ const STEPS = [
 ];
 
 const QUESTIONS = [
-  ["Can I order just one?", "Yes. DTF and embroidery start at one piece. A single piece costs more, and the price per piece drops at 5, 10, 25 and 50."],
+  ["Can I order just one?", "Yes. Every method except screen print starts at one piece. A single piece costs more, and the price per piece drops at 5, 10, 25 and 50."],
   ["What changes the price?", "The product, its fabric weight, the print method, the size of the print and how many you order. Printing a second side adds to it too."],
   ["Which files can I use?", "PNG, JPG, WebP or SVG, up to 25 MB. SVG files and large PNGs with a clear background print best."],
   ["My logo has a white box around it. Is that a problem?", "No. Switch on “Remove plain background” in the studio. Your original file is kept as it was."],
@@ -24,8 +33,18 @@ export function HomeView() {
   return (
     <>
       <Hero />
+      <div className="border-b border-line">
+        <ul className="wrap grid grid-cols-2 gap-x-6 gap-y-4 py-5 md:grid-cols-4">
+          {FACTS.map(([title, text]) => (
+            <li key={title}><p className="font-semibold">{title}</p><p className="text-[0.9375rem] text-quiet">{text}</p></li>
+          ))}
+        </ul>
+      </div>
+      <Categories />
       <Range />
-      <section id="how-it-works" className="wrap pb-20 md:pb-28">
+      <KitBanner />
+      <StudioTour />
+      <section id="how-it-works" className="wrap pb-16 md:pb-24">
         <h2>How it works</h2>
         <ol className="mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
           {STEPS.map(({ title, text }, i) => (
@@ -41,6 +60,7 @@ export function HomeView() {
         </ol>
       </section>
       <TeamPrices />
+      <SceneTiles />
       <PrintQuality />
       <section id="questions" className="wrap grid gap-8 pb-20 md:grid-cols-[1fr_1.6fr] md:pb-28">
         <h2>Questions people ask first</h2>

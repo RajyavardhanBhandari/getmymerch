@@ -12,6 +12,14 @@ import { Swatches } from "../Swatches";
 const tee = getProduct("classic-t-shirt")!;
 const OPENING: Art = { type: "text", text: "yours.", font: "space", color: "auto", aspect: 2.78 };
 
+/** The rest of the range, standing around the T-shirt with the same artwork. */
+const AROUND = [
+  { slug: "baseball-cap", colour: "navy", at: "top-[1%] left-[-3%] w-[33%]" },
+  { slug: "magnetic-name-badge", colour: "white", at: "top-[3%] right-[-1%] w-[24%] rotate-6" },
+  { slug: "ceramic-mug", colour: "white", at: "bottom-[1%] left-[0%] w-[31%]" },
+  { slug: "steel-bottle", colour: "black", at: "right-[-7%] bottom-[0%] w-[46%]" },
+];
+
 /** Carries the hero artwork into the studio unless it is already on the saved design. */
 function openInStudio() {
   const { art, designs } = getState();
@@ -30,6 +38,7 @@ export function Hero() {
   const colour = useStore((s) => s.colours[tee.slug]) ?? "orange";
   const upload = useUpload((artwork) => update(() => ({ art: artFromUpload(artwork) })));
   const [over, setOver] = useState(false);
+  const shown = art ?? OPENING;
 
   return (
     <section
@@ -38,11 +47,11 @@ export function Hero() {
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); setOver(false); void upload.add(e.dataTransfer.files[0]); }}
     >
-      <div className="wrap grid items-center gap-x-10 pt-8 pb-10 md:min-h-[640px] md:grid-cols-[1fr_1.08fr] md:py-10">
+      <div className="wrap grid items-center gap-x-12 pt-8 pb-10 md:min-h-[660px] md:grid-cols-[1fr_1.15fr] md:py-10">
         <div>
-          <h1 className="md:text-7xl">Make it yours.</h1>
-          <p className="mt-4 max-w-[40ch] text-lg md:mt-6 md:text-xl">
-            Add your logo or type a name, and see it on the <span className="whitespace-nowrap">T-shirt</span> straight away.
+          <h1 className="md:text-7xl lg:text-[5.25rem]">Make it yours.</h1>
+          <p className="mt-4 max-w-[38ch] text-lg md:mt-6 md:text-xl">
+            Add your logo or type a name. See it on everything we print, straight away.
           </p>
           <div className="mt-5 max-w-[520px] md:mt-8">
             <ArtworkField upload={upload} />
@@ -56,23 +65,28 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-[620px] max-md:mt-2">
-          {/* The sweep from the brand emblem, drawn around the product. */}
-          <svg viewBox="0 0 620 620" aria-hidden className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
-            <path d="M92 470C-4 330 30 150 180 62" stroke="#2563EB" strokeWidth="24" />
-            <path d="M548 420C612 296 586 160 486 78" stroke="#2563EB" strokeWidth="24" />
-            <path d="M112 548C232 640 420 634 536 516" stroke="#FF6B35" strokeWidth="24" />
-          </svg>
-          <ProductPreview
-            product={tee}
-            colour={colour}
-            art={art ?? OPENING}
-            settle={art?.type === "image" ? art.artworkId : "text"}
-            className="relative aspect-square w-full"
-            label={`T-shirt showing ${art ? "your artwork" : "the word “yours.”"}`}
-          />
-          <div className="relative mx-auto mt-5 w-fit rounded-full bg-white p-1">
-            <Swatches product={tee} name="hero-colour" value={colour} onChange={(id) => update((s) => ({ colours: { ...s.colours, [tee.slug]: id } }))} />
+        <div className="mx-auto w-full max-w-[640px] max-md:mt-4">
+          <div className="relative aspect-square">
+            {/* The sweep from the brand emblem, drawn around the product. */}
+            <svg viewBox="0 0 620 620" aria-hidden className="absolute inset-0 size-full overflow-visible" fill="none" strokeLinecap="round">
+              <path d="M92 470C-4 330 30 150 180 62" stroke="#2563EB" strokeWidth="22" />
+              <path d="M548 420C612 296 586 160 486 78" stroke="#2563EB" strokeWidth="22" />
+              <path d="M112 548C232 640 420 634 536 516" stroke="#FF6B35" strokeWidth="22" />
+            </svg>
+            <ProductPreview
+              product={tee}
+              colour={colour}
+              art={shown}
+              settle={art?.type === "image" ? art.artworkId : "text"}
+              className="absolute top-[7%] left-[10%] aspect-square w-[80%]"
+              label={`T-shirt showing ${art ? "your artwork" : "the word “yours.”"}`}
+            />
+            {AROUND.map(({ slug, colour: c, at }) => (
+              <ProductPreview key={slug} small product={getProduct(slug)!} colour={c} art={shown} className={`absolute aspect-square ${at}`} />
+            ))}
+          </div>
+          <div className="relative mx-auto mt-3 w-fit max-w-full rounded-[28px] bg-white p-1 [&>div]:justify-center">
+            <Swatches product={{ ...tee, colours: tee.colours.slice(0, 7) }} name="hero-colour" value={colour} onChange={(id) => update((s) => ({ colours: { ...s.colours, [tee.slug]: id } }))} />
           </div>
         </div>
       </div>

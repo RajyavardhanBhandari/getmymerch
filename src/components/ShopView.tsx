@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { CATEGORIES, PRODUCTS } from "@/lib/catalog";
+import { CATEGORIES, PRODUCTS, categoryAnchor } from "@/lib/catalog";
 import { useHash } from "@/lib/nav";
 import { lowestPrice } from "@/lib/pricing";
+import { SAMPLES } from "@/lib/samples";
 import { update, useStore } from "@/lib/store";
 import { ArtworkField, artFromUpload, useUpload } from "./ArtworkField";
 import { ProductCard } from "./ProductCard";
 
-const anchor = (category: string) => category.split(" ")[0]!.toLowerCase();
+const anchor = categoryAnchor;
 const ALL_COLOURS = [...new Map(PRODUCTS.flatMap((p) => p.colours).map((c) => [c.id, c])).values()];
 
 export function ShopView() {
@@ -40,7 +41,7 @@ export function ShopView() {
       <div className="grid items-end gap-6 md:grid-cols-2 md:gap-12">
         <div>
           <h1>Shop</h1>
-          <p className="mt-3 text-lg text-quiet">Add your artwork once and see it on every product.</p>
+          <p className="mt-3 text-lg text-quiet">{art ? "Your artwork is on every product below." : "These show sample words. Add your artwork once and see it on every product."}</p>
         </div>
         <div>
           <ArtworkField upload={upload} />
@@ -75,10 +76,10 @@ export function ShopView() {
 
       <p role="status" className="mt-5 text-quiet">{found.length} {found.length === 1 ? "product" : "products"}</p>
       {found.length ? (
-        <div className="mt-5 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-5 md:gap-y-12 lg:grid-cols-4">
           {order.map((i) => {
             const p = found[i]!;
-            return <ProductCard key={p.slug} product={p} art={showArt ? art : null} colour={p.colours.some((c) => c.id === colour) ? colour : undefined} />;
+            return <ProductCard key={p.slug} product={p} art={art ? (showArt ? art : null) : SAMPLES[p.slug]?.art} colour={p.colours.some((c) => c.id === colour) ? colour : art ? undefined : SAMPLES[p.slug]?.colour} />;
           })}
         </div>
       ) : (

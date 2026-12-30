@@ -22,13 +22,14 @@ export function ProductView({ product }: { product: Product }) {
 
   const hasDesign = !!design && design.front.length + design.back.length > 0;
   const area = product.areas.front!;
-  const close = `${area.cx - 190} ${area.top + (area.h * area.scale) / 2 - 230} 380 380`;
+  const close = `${area.cx - 210} ${area.top + Math.min(200, (area.h * area.scale) / 2) - 210} 420 420`;
   const views: { id: View; label: string }[] = [
     ...sidesOf(product).map((s) => ({ id: s, label: s === "front" ? "Front" : "Back" })),
     { id: "close", label: "Close up" },
   ];
   const preview = (v: View, label?: string) => (
     <ProductPreview
+      small={!label}
       product={product}
       colour={colour}
       side={v === "back" ? "back" : "front"}
@@ -42,7 +43,7 @@ export function ProductView({ product }: { product: Product }) {
   const related = [
     ...PRODUCTS.filter((p) => p.category === product.category && p.slug !== product.slug),
     ...PRODUCTS.filter((p) => p.category !== product.category),
-  ].slice(0, 3);
+  ].slice(0, 4);
   const action = hasDesign ? "Continue your design" : "Design it";
   const { quality, method } = resolveOptions(product, options);
   const bands = priceBands(product, options);
@@ -55,7 +56,7 @@ export function ProductView({ product }: { product: Product }) {
     <div className="pb-24 md:pb-0">
       <div className="wrap grid gap-8 pt-6 pb-16 md:grid-cols-[1.25fr_1fr] md:gap-14 md:pt-10 md:pb-24">
         <div>
-          <div className={`rounded-panel bg-soft ${view === "close" ? "overflow-hidden" : "p-4 md:p-10"}`}>
+          <div className={`rounded-panel bg-soft ${view === "close" ? "overflow-hidden" : "p-2 md:p-6"}`}>
             {preview(view, `${getColour(product, colour).name} ${product.name}, ${views.find((v) => v.id === view)!.label.toLowerCase()}`)}
           </div>
           <div role="group" aria-label="Views" className="mt-3 flex gap-3">
@@ -97,19 +98,19 @@ export function ProductView({ product }: { product: Product }) {
           <p className="mt-2 text-sm text-quiet">
             {quality.gsm ? `${quality.gsm} gsm` : quality.name} with {method.name === "DTF print" ? method.name : method.name.toLowerCase()}, up to {MAX_DIRECT_QTY} pieces of one design.
             {sidesOf(product).length > 1 && ` A small print on the back adds ${formatPrice(secondSide)}.`}
-            {product.areas.front!.w * product.areas.front!.h > 10000 && ` A front print larger than 10 × 10 cm adds ${formatPrice(larger)}.`}
+            {product.areas.front!.w * product.areas.front!.h > 10000 && !/desk/.test(product.slug) && ` A front print larger than 10 × 10 cm adds ${formatPrice(larger)}.`}
           </p>
 
           <Link href={`/studio/${product.slug}/`} className="btn btn-primary mt-7 w-full max-md:hidden">{action}</Link>
-          <p className="mt-3 text-sm text-quiet max-md:hidden">No account needed. You choose sizes after placing your artwork.</p>
+          <p className="mt-3 text-sm text-quiet max-md:hidden">No account needed. You choose how many after placing your artwork.</p>
         </div>
       </div>
 
       <div className="wrap grid gap-12 pb-16 md:grid-cols-2 md:gap-14 md:pb-24">
         <section>
-          <h2 className="md:text-3xl">Fabric and care</h2>
+          <h2 className="md:text-3xl">{product.sizeChart ? "Fabric and care" : "Details"}</h2>
           <dl className="mt-5 border-t border-line">
-            {[...product.details, ...(quality.gsm ? [{ label: "Weight", value: product.qualities.map((x) => x.gsm).join(", ") + " gsm" }] : []), { label: "Print area", value: sidesOf(product).map((s) => `${s === "front" ? "Front" : "Back"} ${product.areas[s]!.w / 10} × ${product.areas[s]!.h / 10} cm`).join(", ") }].map((d) => (
+            {[...product.details, ...(quality.gsm ? [{ label: product.sizeChart ? "Weight" : "Material weight", value: product.qualities.map((x) => x.gsm).join(", ") + " gsm" }] : []), { label: "Print area", value: sidesOf(product).map((s) => `${s === "front" ? "Front" : "Back"} ${product.areas[s]!.w / 10} × ${product.areas[s]!.h / 10} cm`).join(", ") }].map((d) => (
               <div key={d.label} className="grid grid-cols-[7rem_1fr] gap-4 border-b border-line py-3.5">
                 <dt className="text-quiet">{d.label}</dt>
                 <dd>{d.value}</dd>
@@ -150,7 +151,7 @@ export function ProductView({ product }: { product: Product }) {
 
       <section className="wrap pb-20 md:pb-28">
         <h2 className="md:text-3xl">{art ? "Your artwork on other products" : "Other products"}</h2>
-        <div className="mt-7 grid gap-x-6 gap-y-10 sm:grid-cols-3">
+        <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-5">
           {related.map((p) => <ProductCard key={p.slug} product={p} art={art} />)}
         </div>
       </section>

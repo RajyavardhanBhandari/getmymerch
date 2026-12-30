@@ -1,44 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { CATEGORIES, PRODUCTS } from "@/lib/catalog";
-import type { Art } from "@/lib/design";
+import { CATEGORIES, PRODUCTS, categoryAnchor, getProduct } from "@/lib/catalog";
+import { SAMPLES } from "@/lib/samples";
 import { useStore } from "@/lib/store";
 import { ProductCard } from "../ProductCard";
+import { ProductPreview } from "../ProductPreview";
 
-const sample = (text: string, font: string, aspect: number, color = "auto"): Art => ({ type: "text", text, font, color, aspect });
-
-const SAMPLES: Record<string, { art: Art; colour: string }> = {
-  "classic-t-shirt": { colour: "blue", art: sample("BATCH OF\n2027", "anton", 1.62, "#B7F34A") },
-  "polo-t-shirt": { colour: "maroon", art: sample("Café\nMonsoon", "lobster", 1.55) },
-  "pullover-hoodie": { colour: "black", art: sample("chai first,\ncode later", "space", 2.4, "#FF6B35") },
-  "crew-sweatshirt": { colour: "grey", art: sample("SUNDAY\nRUN CLUB", "archivo", 2.4) },
-  "baseball-cap": { colour: "white", art: sample("NIGHT OWLS", "bebas", 3.5, "#2563EB") },
-  "cotton-tote-bag": { colour: "natural", art: sample("more books,\nplease", "playfair", 2.5) },
+const FACES: Record<string, [slug: string, colour: string]> = {
+  "T-shirts and polos": ["polo-t-shirt", "sky"],
+  "Hoodies and sweatshirts": ["pullover-hoodie", "maroon"],
+  Caps: ["baseball-cap", "black"],
+  Bags: ["cotton-tote-bag", "natural"],
+  Drinkware: ["ceramic-mug", "blue"],
+  "Desk and stationery": ["hardcover-notebook", "orange"],
+  "Badges and keychains": ["metal-keychain", "red"],
 };
+
+const FEATURED = [
+  "classic-t-shirt", "pullover-hoodie", "ceramic-mug", "baseball-cap",
+  "polo-t-shirt", "cotton-tote-bag", "steel-bottle", "hardcover-notebook",
+];
+
+export function Categories() {
+  return (
+    <nav aria-label="Product types" className="wrap pt-10 md:pt-14">
+      <ul className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:px-0">
+        {CATEGORIES.map((c) => {
+          const [slug, colour] = FACES[c]!;
+          return (
+            <li key={c} className="w-28 shrink-0 md:w-auto">
+              <Link href={`/shop/#${categoryAnchor(c)}`} className="group block text-center">
+                <span className="block rounded-panel bg-soft p-2 transition-colors duration-200 group-hover:bg-line">
+                  <ProductPreview small product={getProduct(slug)!} colour={colour} className="aspect-square w-full" />
+                </span>
+                <span className="mt-2 block text-[0.9375rem] leading-tight font-medium underline-offset-4 group-hover:underline">{c}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
 
 export function Range() {
   const art = useStore((s) => s.art);
   return (
-    <section className="wrap py-20 md:py-28">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+    <section className="wrap py-16 md:py-24">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
         <div>
           <h2>{art ? "Your artwork on everything" : "One design, the whole range"}</h2>
-          <p className="mt-3 text-lg text-quiet">
-            {art ? "This is what you added, on all six products." : "These are sample designs. Add yours above and it appears on all six products."}
+          <p className="mt-3 max-w-[56ch] text-lg text-quiet">
+            {art ? "This is what you added. Open any product to change its size and place." : "These are sample designs. Add yours above and it appears on every product."}
           </p>
         </div>
-        <ul className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <li key={c}>
-              <Link href={`/shop/#${c.split(" ")[0]!.toLowerCase()}`} className="inline-flex min-h-11 items-center rounded-control border border-ink/25 px-4 font-medium hover:border-ink">{c}</Link>
-            </li>
-          ))}
-        </ul>
+        <Link href="/shop/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">See all {PRODUCTS.length} products</Link>
       </div>
-      <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-        {PRODUCTS.map((p) => (
-          <ProductCard key={p.slug} product={p} art={art ?? SAMPLES[p.slug]?.art} colour={art ? undefined : SAMPLES[p.slug]?.colour} />
+      <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:mt-10 md:grid-cols-4 md:gap-x-5 md:gap-y-12">
+        {FEATURED.map((slug) => (
+          <ProductCard key={slug} product={getProduct(slug)!} art={art ?? SAMPLES[slug]!.art} colour={art ? undefined : SAMPLES[slug]!.colour} />
         ))}
       </div>
     </section>
