@@ -5,8 +5,14 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 ## Unreleased
 
 ### Added
+- Accounts: sign in with an emailed code, no password. Orders are kept together, and checkout fills itself in.
+- Save in the design studio, and open saved designs with their pictures on any device.
+- Order again: one tap from a paid order to a filled-in checkout, at today's prices.
 - Discount codes at checkout, with limits, dates and a minimum. The server and database decide what a code takes off.
 - GitHub runs the types, lint, tests and a full build on every pull request.
+
+### Fixed
+- The cart could keep items that were just paid for when the page changed very quickly.
 
 ## 0.5.0 (31 December 2026)
 

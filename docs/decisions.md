@@ -21,3 +21,7 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 15 | Dec 2026 | Let previews run the real API code inside the browser | The whole purchase can be tried before any account exists |
 | 16 | Dec 2026 | Make the phone version an app-like website, not a store app | One codebase, no app store fees or reviews, and customers can still keep it on the home screen |
 | 17 | Dec 2026 | Use the browser's own page transitions | They move two still pictures, so they add almost no code and never slow a page load |
+| 18 | Dec 2026 | Sign in with an emailed code, and no password | Nothing to forget or steal, and the same step makes the account |
+| 19 | Dec 2026 | Keep our own session in the API, and leave the database closed to signed-in browsers | One door to customers' addresses and pictures is easier to guard than rules on every table |
+| 20 | Dec 2026 | Let only the database decide what a discount code takes off | One place holds the rules, and it is the place that knows who used a code |
+| 21 | Dec 2026 | Reorder at today's prices | Costs change, and the button shows the price before anyone taps it |

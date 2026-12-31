@@ -5,29 +5,18 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getProduct } from "@/lib/catalog";
 import type { OrderView } from "@/lib/checkout";
-import { readArtwork, removeBackground } from "@/lib/images";
 import { useHash } from "@/lib/nav";
-import { confirmPayment, downloadFile, orderLink, readOrderLink, rememberOrder, savedOrders, type OrderKey } from "@/lib/order/client";
+import { confirmPayment, orderLink, readOrderLink, rememberOrder, savedOrders, type OrderKey } from "@/lib/order/client";
+import { restorePictures } from "@/lib/order/again";
 import { formatPrice } from "@/lib/pricing";
-import { getState, update, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
+import { ReorderButton } from "../account/ReorderButton";
 import { ProductPreview } from "../ProductPreview";
 import { Message } from "./CheckoutView";
 import { Items, Totals } from "./Summary";
 import { clearPaid, usePayment, wordsFor } from "./usePayment";
 
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
-
-/** Puts back pictures this browser no longer has, such as when the link is opened on another phone. */
-async function restorePictures(key: OrderKey, order: OrderView) {
-  const layers = order.items.flatMap((i) => [...i.design.front, ...i.design.back]);
-  for (const file of order.files) {
-    if (!file.uploaded || getState().artworks[file.id]) continue;
-    const art = await readArtwork(await downloadFile(key, file));
-    const cleared = layers.some((l) => l.type === "image" && l.artworkId === file.id && l.removeBg);
-    const ready = { ...art, id: file.id, name: file.name, ...(cleared && { srcNoBg: await removeBackground(art.src) }) };
-    update((s) => ({ artworks: { ...s.artworks, [file.id]: ready } }));
-  }
-}
 
 export function OrderPage() {
   const hash = useHash();
@@ -107,6 +96,7 @@ function OrderDetails({ order, orderKey, others, picturesGone, onChange }: {
           <h2 className="mb-5 !text-2xl">What you ordered</h2>
           <div className="rounded-panel bg-soft p-4 md:p-6"><Items items={order.items} /></div>
           {picturesGone && <p className="mt-3 text-sm text-quiet">Your uploaded pictures are saved with the order, but could not be shown here.</p>}
+          {paid && <div className="mt-6"><ReorderButton order={order} orderKey={orderKey} /></div>}
         </section>
         <div className="space-y-9">
           <section>
@@ -122,8 +112,8 @@ function OrderDetails({ order, orderKey, others, picturesGone, onChange }: {
             </address>
           </section>
           <section>
-            <h2 className="mb-2 !text-2xl">Keep this link</h2>
-            <p className="text-quiet">It opens this order on any phone or computer. Anyone who has it can see your address.</p>
+            <h2 className="mb-2 !text-2xl">Find this order later</h2>
+            <p className="text-quiet"><Link href="/account/" className="font-semibold text-ink underline underline-offset-4">Your account</Link> keeps your orders and designs together. This link also opens the order anywhere, and anyone who has it can see your address.</p>
             <button type="button" onClick={copy} className="btn btn-quiet mt-4 w-full sm:w-auto">
               {copied === "yes" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}{copied === "yes" ? "Link copied" : "Copy order link"}
             </button>

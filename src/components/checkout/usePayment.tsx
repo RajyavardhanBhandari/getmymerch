@@ -5,7 +5,7 @@ import type { OrderView, PaymentStart } from "@/lib/checkout";
 import { formatPrice } from "@/lib/pricing";
 import { DEMO, OrderError, confirmPayment, startPayment, takePaidLines, uploadFile, type OrderKey } from "@/lib/order/client";
 import { payWithRazorpay } from "@/lib/order/razorpay-window";
-import { getState, update } from "@/lib/store";
+import { getState, saveNow, update } from "@/lib/store";
 
 type Answer = { paymentId: string; signature: string } | null;
 type Sheet = { start: PaymentStart; done: (answer: Answer) => void };
@@ -39,6 +39,7 @@ export function usePayment() {
       // A closed window can still hide a payment that went through, so this always asks.
       const after = await confirmPayment(key, answer ?? {});
       clearPaid(after);
+      await saveNow();
       return after;
     } finally {
       setSheet(null);

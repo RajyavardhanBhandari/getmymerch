@@ -6,16 +6,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { priceCart } from "@/lib/cart";
 import { EMPTY_CONTACT, STATES, checkContact, deliveryFor, totalOf, type CheckoutState, type Contact, type Discount } from "@/lib/checkout";
-import { OrderError, checkoutState, createOrder, filesFor, linkPending, orderLink, quoteDiscount, rememberOrder, requestIdFor } from "@/lib/order/client";
+import { getAccount } from "@/lib/account/client";
+import { OrderError, checkoutState, createOrder, filesFor, keepAddress, linkPending, orderLink, quoteDiscount, readAddress, rememberOrder, requestIdFor } from "@/lib/order/client";
 import { DELIVERY } from "@/lib/price-list";
 import { formatPrice } from "@/lib/pricing";
 import { getState, useStore } from "@/lib/store";
 import { describeOptions } from "../OptionCards";
+import { SignInNote } from "../account/SignIn";
 import { DiscountField } from "./DiscountField";
 import { Items, Totals } from "./Summary";
 import { usePayment, wordsFor } from "./usePayment";
 
-const DRAFT = "getmymerch-address";
 const CODE = "getmymerch-code";
 type Errors = Partial<Record<keyof Contact, string>>;
 
@@ -34,9 +35,10 @@ export function CheckoutView() {
   const busy = !!step || leaving;
 
   useEffect(() => {
-    void checkoutState().then((s) => {
-      // The address lasts until the tab is closed, so a refresh does not lose it.
-      try { setContact({ ...EMPTY_CONTACT, ...(JSON.parse(sessionStorage.getItem(DRAFT) ?? "{}") as Partial<Contact>) }); } catch { /* start empty */ }
+    void checkoutState().then(async (s) => {
+      const typed = readAddress();
+      const customer = s.open && !typed ? await getAccount() : null;
+      setContact({ ...EMPTY_CONTACT, ...(typed ?? customer?.contact ?? (customer && { email: customer.email })) });
       setState(s);
     });
   }, []);
@@ -69,7 +71,7 @@ export function CheckoutView() {
     const next = { ...contact, [key]: value };
     setContact(next);
     if (errors[key]) setErrors({ ...errors, [key]: undefined });
-    try { sessionStorage.setItem(DRAFT, JSON.stringify(next)); } catch { /* it stays on screen */ }
+    keepAddress(next);
   };
   const showErrors = (found: Errors) => {
     setErrors(found);
@@ -149,6 +151,7 @@ export function CheckoutView() {
 
         <fieldset disabled={busy} className="mt-9 grid gap-5">
           <legend className="mb-5 font-display text-2xl font-semibold">Contact</legend>
+          <SignInNote onSignedIn={(c) => { if (!contact.address) { const next = { ...(c.contact ?? { ...contact, email: c.email }) }; setContact(next); keepAddress(next); setErrors({}); } }} />
           {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words", enterKeyHint: "next" })}
           <div className="grid gap-5 sm:grid-cols-2">
             {field("phone", "Mobile number", { type: "tel", inputMode: "tel", autoComplete: "tel", enterKeyHint: "next" })}

@@ -92,6 +92,12 @@ async function save() {
   }
 }
 
+/** For just before leaving the page, when a save on the way out can be cut short. */
+export async function saveNow() {
+  clearTimeout(saveTimer);
+  await save();
+}
+
 const saveSoon = () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 250);

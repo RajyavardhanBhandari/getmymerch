@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ShoppingBag } from "lucide-react";
+import { ChevronLeft, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { IS_SAMPLE_CATALOG } from "@/lib/catalog";
@@ -50,7 +50,8 @@ export function Header() {
               </Link>
             ))}
           </nav>
-          <Link href="/cart/" aria-label={`Cart, ${pieces} ${pieces === 1 ? "piece" : "pieces"}`} className="relative -mr-2.5 grid size-11 place-items-center rounded-control hover:bg-soft md:ml-2">
+          <Link href="/account/" aria-label="Your account" className="grid size-11 place-items-center rounded-control hover:bg-soft md:ml-2"><UserRound aria-hidden /></Link>
+          <Link href="/cart/" aria-label={`Cart, ${pieces} ${pieces === 1 ? "piece" : "pieces"}`} className="relative -mr-2.5 grid size-11 place-items-center rounded-control hover:bg-soft">
             <ShoppingBag aria-hidden />
             {pieces > 0 && (
               <span key={pieces} className="pop absolute top-0 right-0 min-w-5 rounded-full bg-orange px-1.5 text-center text-xs leading-5 font-semibold">{pieces}</span>

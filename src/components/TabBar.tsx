@@ -17,7 +17,7 @@ const TABS = [
   { href: "/cart/", label: "Cart", Icon: ShoppingBag },
 ];
 const MORE = [
-  ["/#how-it-works", "How it works"], ["/#team-prices", "Team prices"], ["/#print-quality", "Print quality"], ["/#questions", "Questions"],
+  ["/account/", "Your designs and orders"], ["/#how-it-works", "How it works"], ["/#team-prices", "Team prices"], ["/#print-quality", "Print quality"], ["/#questions", "Questions"],
 ] as const;
 const TAB = "relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs text-quiet transition-transform duration-150 active:scale-90 aria-[current=page]:font-semibold aria-[current=page]:text-ink";
 
