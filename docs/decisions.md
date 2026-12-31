@@ -31,3 +31,6 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 25 | Dec 2026 | Keep our own session in the API, and leave the database closed to signed-in browsers | One door to customers' addresses and pictures is easier to guard than rules on every table |
 | 26 | Dec 2026 | Let only the database decide what a discount code takes off | One place holds the rules, and it is the place that knows who used a code |
 | 27 | Dec 2026 | Reorder at today's prices | Costs change, and the button shows the price before anyone taps it |
+| 28 | Dec 2026 | Keep the usual print area as the place positions are measured from, and add the whole surface around it | Every saved design and order stays exactly where it was |
+| 29 | Dec 2026 | Leave buttons, collars and zips out of the print, and only warn about pockets and folds | The first cannot be printed at all. The second can, but may show a line |
+| 30 | Dec 2026 | Add up prints that are far apart, instead of one box around everything | Two small logos should not cost as much as one giant print |

@@ -23,7 +23,7 @@
 
 ## What a design is
 
-Two lists of layers, front and back. A layer is an image, text or a shape. Its position is the centre, measured **in millimetres from the top left of the print area**:
+Two lists of layers, front and back. A layer is an image, text or a shape. Its position is the centre, measured **in millimetres from the top left of the usual print area**:
 
 ```ts
 { type: "text", text: "Hi", font: "space", color: "auto", x: 150, y: 90, w: 120, h: 40, rotation: 0 }
@@ -31,7 +31,24 @@ Two lists of layers, front and back. A layer is an image, text or a shape. Its p
 
 Because sizes are real, the same data gives the picture, the price and, later, the print file. `color: "auto"` means black or white, whichever reads better on the product colour.
 
-Layers never leave the print area. `keepInside` shrinks or moves them back.
+Layers never leave the printable surface. `keepInside` shrinks or moves them back.
+
+## Where a design can go
+
+Each side has two boxes, and sometimes a few zones:
+
+| | What it is | Where it is set |
+|---|---|---|
+| Usual print area | Where new artwork lands, and where positions are measured from | `areas` in `lib/catalog.ts` |
+| Surface (`area.full`) | Everything that can be printed, almost seam to seam. The dashed line in the studio | `lib/surfaces.ts` |
+| Stop zone | Buttons, a collar, a zip, the cut-away sides of an apron. Hatched in the studio, left out of every picture, with a note and “Move it clear” | `zones` in `lib/surfaces.ts` |
+| Seam zone (`seam: true`) | A pocket or a fold. Printing on it is fine. Crossing its edge gives a note | `zones` in `lib/surfaces.ts` |
+
+A position can be negative, because the surface starts above and to the left of the usual print area. That keeps older designs exactly where they were.
+
+Positions come from `presetsFor` and `placeAt`. Clothing has left chest, right chest and full front, or upper back and full back. “Full” fills the biggest part with nothing in the way (`clearPart`). `moveLayers` keeps the spot when a design goes from one garment to another, and uses the usual place anywhere else.
+
+The server checks the same surface and refuses anything outside it.
 
 Curved text also stores `curve` (the bend in degrees, negative hangs down) and `run` (its length divided by its letter size). `arcOf` turns those into a circle and a box.
 

@@ -46,7 +46,8 @@ docs/                    These pages
 | File | Holds |
 |---|---|
 | `price-list.ts` | Every price, quality and print method |
-| `catalog.ts` | Products, colours, sizes, print areas |
+| `catalog.ts` | Products, colours, sizes, usual print areas |
+| `surfaces.ts` | How far a print can reach on each side, what is in the way, and which backs mirror the front |
 | `categories.ts`, `occasions.ts` | Words on the product type pages and the pages for events, teams and gifts |
 | `search.ts` | Titles, descriptions and facts for Google |
 | `pricing.ts` | How a price is worked out, and the 100-piece limit |

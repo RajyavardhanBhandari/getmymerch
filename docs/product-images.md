@@ -41,10 +41,14 @@ Clothing uses 4 to 5 GB of memory each. Run no more than two at once on a 16 GB 
 | `make.py` | Renders clothing, and turns renders into mask and shade |
 | `goods.py` | Models and renders the first twelve goods, and holds the shared shapes |
 | `goods2.py` | Models and renders the other goods: bags, tech, home and more drinkware |
-| `areas.py` | Draws every print area over its picture, to check a new product |
+| `areas.py` | Draws every print area, surface and zone over its picture, to check a new product |
 | `scenes.py` | The large homepage pictures |
 | `export.py` | Shrinks and saves everything for the site |
 
+## Backs that look like the front
+
+Mugs, bottles, totes, notebooks and other products listed in `SAME_BEHIND` in `src/lib/surfaces.ts` have no back pictures. The front picture is shown mirrored, so a mug's handle moves to the other side.
+
 ## Use real photographs instead
 
-Photograph the product in white or light grey on a plain background, straight on, filling the same frame. Then make the mask from its outline and the shade from its shadows, keep the file names, and check the print area in `catalog.ts`. The code does not need to change.
+Photograph the product in white or light grey on a plain background, straight on, filling the same frame. Then make the mask from its outline and the shade from its shadows, keep the file names, and check the print area in `catalog.ts` and the surface in `surfaces.ts`. The code does not need to change.

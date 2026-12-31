@@ -11,7 +11,10 @@ price of one piece = product (by quality and quantity)
 
 - Prices are in rupees and include GST.
 - A row of prices has five figures, for orders from **1, 5, 10, 25 and 50** pieces.
-- A print is *small* up to 100 cm², about 10 × 10 cm, and *large* above that. The size is the box around everything on that side.
+- A print is *small* up to 100 cm² (10 × 10 cm), *large* up to 1,500 cm² (30 × 50 cm) and *full* above that. The limits are `SMALL_PRINT_CM2` and `LARGE_PRINT_CM2`.
+- The size is the box around the design. Pieces more than 4 cm apart count as separate prints and their boxes are added up, so a chest logo and a line at the hem are not charged as one giant print.
+- The back is priced like the front, by its own size.
+- `max` on a method is its largest single print. Embroidery stops at 1,200 cm² (30 × 40 cm). The studio and the server both refuse more.
 - Colours and sizes of the same design count together towards the quantity.
 - Orders above 100 pieces of one design need a quote (`MAX_DIRECT_QTY` in `pricing.ts`).
 
@@ -53,8 +56,9 @@ There are 52 products in nine types. They are in `ITEMS` in `src/lib/catalog.ts`
 1. Add its pictures to `public/products/`. See [Product images](product-images.md).
 2. Add the picture name to `GarmentKind`, and a new entry to `ITEMS`.
 3. Set its print area: `w` and `h` in real millimetres, and `cx`, `top` and `scale` to place it on the picture, which is 1000 units wide. `scale` is units per millimetre.
-4. Add its qualities to `QUALITIES` in `price-list.ts` under the same slug.
-5. Optionally add sample words in `samples.ts`, so the card is not blank.
-6. Run `python tools/renders/areas.py` to see every print area drawn over its picture.
-7. Run `python tools/search/pictures.py` to make its sharing picture.
-8. Run `npm test`. It checks the pictures exist and the print area is on the product.
+4. Optionally add its whole surface, and what is in the way, to `lib/surfaces.ts`. If its back looks like its front, add it to `SAME_BEHIND` there and the front picture is used mirrored.
+5. Add its qualities to `QUALITIES` in `price-list.ts` under the same slug.
+6. Optionally add sample words in `samples.ts`, so the card is not blank.
+7. Run `python tools/renders/areas.py` to see every print area (red), surface (blue) and zone (orange) drawn over its picture.
+8. Run `python tools/search/pictures.py` to make its sharing picture.
+9. Run `npm test`. It checks the pictures exist and the print area is on the product.
