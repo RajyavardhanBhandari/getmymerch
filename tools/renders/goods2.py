@@ -36,7 +36,7 @@ def enamel():
     b=paint('en',rough=.16,coat=.6); rim=dark(.25); R,H=.043,.082
     p=[(0,.002),(.036,.002)]+arc(R-.005,.007,.005,-90,0)[:-1]+[(R,.03),(R,H-.003),(R+.0012,H-.001)]; lathe('m',p,b,220)
     lathe('in',[(R-.0012,H-.001),(R-.0012,.010),(R-.008,.004),(0,.004)],b,200); torus(R+.0006,.0013,rim,(0,0,H))
-    t=np.linspace(-1.35,1.35,50); P=np.c_[R-.004+.029*np.cos(t)**.6,np.zeros(50),.045+.026*np.sin(t)/np.sin(1.35)]; o=tube('h',P,.0030,b); o.scale=(1,2.0,1)
+    t=np.linspace(-1.565,1.565,70); P=np.c_[R-.004+.031*np.cos(t)**.6,np.zeros(70),.045+.026*np.sin(t)]; o=tube('h',P,.0030,b); o.scale=(1,2.0,1)
     return ((.0125,0,.041),.150,7)
 def sipper():
     b=paint('pl',rough=.38,spec=.45); k=dark(.35); R=.0365
