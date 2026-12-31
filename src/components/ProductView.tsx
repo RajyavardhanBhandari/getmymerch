@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { ViewTransition, useRef, useState } from "react";
 import { PRODUCTS, getColour, sidesOf, type Product, type Side } from "@/lib/catalog";
 import { MAX_DIRECT_QTY, formatPrice, priceBands, resolveOptions, unitPrice } from "@/lib/pricing";
 import { update, useStore } from "@/lib/store";
@@ -18,6 +18,7 @@ export function ProductView({ product }: { product: Product }) {
   const colour = useStore((s) => s.colours[product.slug]) ?? product.colours[0]!.id;
   const options = useStore((s) => s.options[product.slug]);
   const [view, setView] = useState<View>("front");
+  const strip = useRef<HTMLDivElement>(null);
   const [inches, setInches] = useState(false);
 
   const hasDesign = !!design && design.front.length + design.back.length > 0;
@@ -40,6 +41,7 @@ export function ProductView({ product }: { product: Product }) {
       className="aspect-square w-full"
     />
   );
+  const name = (v: { label: string }) => `${getColour(product, colour).name} ${product.name}, ${v.label.toLowerCase()}`;
   const related = [
     ...PRODUCTS.filter((p) => p.category === product.category && p.slug !== product.slug),
     ...PRODUCTS.filter((p) => p.category !== product.category),
@@ -54,16 +56,26 @@ export function ProductView({ product }: { product: Product }) {
 
   return (
     <div className="pb-24 md:pb-0">
-      <div className="wrap grid gap-8 pt-6 pb-16 md:grid-cols-[1.25fr_1fr] md:gap-14 md:pt-10 md:pb-24">
+      <div className="wrap grid gap-8 pb-16 max-md:gap-6 md:grid-cols-[1.25fr_1fr] md:gap-14 md:pt-10 md:pb-24">
         <div>
-          <div className={`rounded-panel bg-soft ${view === "close" ? "overflow-hidden" : "p-2 md:p-6"}`}>
-            {preview(view, `${getColour(product, colour).name} ${product.name}, ${views.find((v) => v.id === view)!.label.toLowerCase()}`)}
-          </div>
-          <div role="group" aria-label="Views" className="mt-3 flex gap-3">
-            {views.map((v) => (
-              <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)} className="w-24 rounded-control border-2 border-transparent text-sm aria-pressed:border-ink">
+          <ViewTransition name={`picture-${product.slug}`} share="picture" default="none">
+            <div>
+              {/* Phones swipe between the views. */}
+              <div ref={strip} onScroll={(e) => setView(views[Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth)]!.id)} className="-mx-5 flex snap-x snap-mandatory overflow-x-auto bg-soft [scrollbar-width:none] md:hidden">
+                {views.map((v) => (
+                  <div key={v.id} className={`w-full shrink-0 snap-center snap-always ${v.id === "close" ? "overflow-hidden" : "p-3"}`}>{preview(v.id, name(v))}</div>
+                ))}
+              </div>
+              <div data-tilt className="max-md:hidden">
+                <div className={`tilt rounded-panel bg-soft [--lean:7deg] ${view === "close" ? "overflow-hidden" : "p-6"}`}>{preview(view, name(views.find((v) => v.id === view)!))}</div>
+              </div>
+            </div>
+          </ViewTransition>
+          <div role="group" aria-label="Views" className="mt-3 flex gap-3 max-md:justify-center">
+            {views.map((v, i) => (
+              <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => { setView(v.id); strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" }); }} className="w-16 rounded-control border-2 border-transparent text-sm transition-transform duration-150 active:scale-95 aria-pressed:border-ink md:w-24">
                 <span className={`block overflow-hidden rounded-[6px] bg-soft ${v.id === "close" ? "" : "p-1.5"}`}>{preview(v.id)}</span>
-                <span className="block py-1">{v.label}</span>
+                <span className="block py-1 max-md:sr-only">{v.label}</span>
               </button>
             ))}
           </div>
@@ -156,7 +168,7 @@ export function ProductView({ product }: { product: Product }) {
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-white px-5 py-3 md:hidden">
+      <div className="tab-bar fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
         <p className="leading-tight">
           <span className="block font-display text-lg font-semibold">{formatPrice(first.unit)}</span>
           <span className="text-sm text-quiet">{formatPrice(lowest.unit)} each for {lowest.from}</span>

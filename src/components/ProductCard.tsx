@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ViewTransition } from "react";
 import type { Product } from "@/lib/catalog";
 import type { Art } from "@/lib/design";
 import { formatPrice, lowestPrice } from "@/lib/pricing";
@@ -13,10 +14,13 @@ export function ProductCard({ product, art, colour }: { product: Product; art?: 
   const chosen = useStore((s) => s.colours[product.slug]);
   const shown = colour ?? chosen ?? product.colours[0]!.id;
   return (
-    <article data-rise data-tilt className="group relative">
-      <div className="tilt overflow-hidden rounded-panel bg-soft p-2 md:p-4">
-        <ProductPreview small lazy product={product} colour={shown} art={art} className="aspect-square w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]" />
-      </div>
+    <article data-rise data-tilt className="group relative transition-transform duration-150 active:scale-[0.97]">
+      {/* The picture grows into the one on the product page, and glides when the shop is filtered. */}
+      <ViewTransition name={`picture-${product.slug}`} share="picture" update="picture" default="none">
+        <div className="tilt overflow-hidden rounded-panel bg-soft p-2 md:p-4">
+          <ProductPreview small lazy product={product} colour={shown} art={art} className="aspect-square w-full transition-transform duration-300 ease-out group-hover:scale-[1.04]" />
+        </div>
+      </ViewTransition>
       <h3 className="mt-3 text-base leading-snug md:text-lg">
         <Link href={`/products/${product.slug}/`} className="underline-offset-4 group-hover:underline after:absolute after:inset-0">
           {product.name}

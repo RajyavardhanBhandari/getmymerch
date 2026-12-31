@@ -87,12 +87,12 @@ export function ArtworkField({ upload }: { upload: ReturnType<typeof useUpload> 
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="flex-1">
+        <div className="flex gap-2 sm:gap-3">
+          <div className="min-w-0 flex-1">
             <label htmlFor={id} className="sr-only">Type a name or a few words</label>
             <TextInput key={String(ready)} id={id} start={art?.type === "text" ? art.text : ""} onText={type} />
           </div>
-          <UploadButton upload={upload}>Add your logo</UploadButton>
+          <UploadButton upload={upload} className="btn btn-quiet shrink-0 max-sm:px-3.5">Add your logo</UploadButton>
         </div>
       )}
       <p role="alert" className="mt-2 text-sm font-medium text-danger empty:hidden">{upload.error}</p>
@@ -109,7 +109,7 @@ function TextInput({ id, start, onText }: { id: string; start: string; onText: (
       value={text}
       maxLength={24}
       autoComplete="off"
-      placeholder="Type a name or a few words"
+      placeholder="Type a name"
       onChange={(e) => {
         setText(e.target.value);
         onText(e.target.value);
