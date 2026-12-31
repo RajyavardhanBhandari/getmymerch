@@ -38,7 +38,7 @@ The shop pages move as people scroll, point and click. The rules that keep this 
 - The hero starts with the 480 px pictures and swaps in the sharp ones after loading, or after the first scroll on phones.
 - Styles are inside the page (`inlineCss`), which saves a request before the first paint.
 
-Measured on 31 December 2026 with Lighthouse 12 on the homepage, phone profile, from a local server that compresses files. With the slow connection and processor really applied, the score was 95: first content at 1.0 s, main picture at 1.9 s, no layout shift. Lighthouse's default simulated run gave 86, with 1.5 s and 4.1 s, up from 71 with 2.7 s and 6.8 s before these changes. Measure again on the real address after going live, and after any change to the first screen.
+Measured on 31 December 2026 at version 0.5.0 with Lighthouse 12, phone profile, from a local server that compresses files. With the slow connection and processor really applied, the homepage scored 94 (first content and main picture at 1.0 s, no layout shift) and the shop 95 (main picture at 1.6 s). Lighthouse's default simulated run gave the homepage 86, with 1.5 s and 4.2 s. Scrolling on a processor slowed four times ran at a median of 16.9 ms a frame, which is 60 a second. Measure again on the real address after going live, and after any change to the first screen.
 
 ## The turning T-shirt
 

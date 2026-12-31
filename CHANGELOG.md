@@ -4,7 +4,14 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.5.0 (31 December 2026)
+
 ### Added
+- 36 more products, 52 in total: oversized, long-sleeve and kids T-shirts, a zip hoodie, hats, an apron, bags, drinkware, desk goods, tech, home goods, gifts and a joining kit. Each has its own 3D pictures, real print area, colours, qualities and prices.
+- Phone version that works like an app: a tab bar with More, panels that slide up and can be dragged away, pages that slide in and back, swipeable product pictures, and an icon and full screen from the home screen.
+- A 3D drum of products on the homepage that rolls with the scroll or a drag.
+- Short looping pictures that show how each print method is made.
+- New colours spread through the fabric, the hero tries on ideas until someone adds their own, and product pictures grow from the shop into the product page.
 - Checkout: contact and delivery details, delivery charge, and a Pay button that stays in reach on phones.
 - Orders API: works out every price again, saves the order with its original artwork, and confirms payments with Razorpay. Test mode only.
 - An order page with a private link, an animated confirmation, and a way to pay again after a declined payment.
@@ -13,6 +20,9 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ### Changed
 - The cart shows the delivery charge and leads to checkout.
+- The shop remembers its filters when someone comes back from a product, and search and product types stay in reach.
+- The studio shows similar products first, with all 52 in a panel.
+- Phones see the product above the controls on the homepage.
 
 ## 0.4.0 (31 December 2026)
 
