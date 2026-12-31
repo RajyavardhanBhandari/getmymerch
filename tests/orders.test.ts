@@ -27,7 +27,7 @@ before(async () => {
   await pg.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     grant usage on schema public to anon, authenticated, service_role;
     create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);`);
-  await pg.exec(readFileSync("supabase/migrations/20261231000000_orders.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/20261231031535_orders.sql", "utf8"));
   await pg.exec("set role service_role");
 });
 

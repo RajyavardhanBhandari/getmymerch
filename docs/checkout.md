@@ -1,6 +1,6 @@
 # Checkout and payments
 
-> Test mode. No real money can be taken yet, and the Razorpay and Supabase accounts are not connected.
+> Test mode. No real money can be taken yet. The Supabase database is ready. Razorpay is not connected, and the site is not deployed.
 
 ## The path of an order
 
@@ -47,7 +47,7 @@ The real API code then runs inside the browser with a pretend payment window. Or
 
 ## Connect the accounts (test mode)
 
-1. **Supabase:** create a project in Mumbai (`ap-south-1`) and run `supabase/migrations/20261231000000_orders.sql` in its SQL editor. Copy the project URL and a secret key (`sb_secret_…`) from Settings, API Keys.
+1. **Supabase (done):** the project `GetMyMerch` (`vhwzmtnlcvztiimwykco`) runs in Mumbai on the free plan, with the migration applied. Its address is `https://vhwzmtnlcvztiimwykco.supabase.co`. Create a secret key (`sb_secret_…`) for the API in Settings, API Keys. Supabase pauses free projects that are not used for a while. Check it is active before a test.
 2. **Razorpay:** switch the dashboard to Test Mode and create an API key. The key id starts with `rzp_test_`.
 3. **Cloudflare:** run `npx wrangler login`, then `npx wrangler secret put NAME` for each name in `.env.example`. Then `npm run build` and `npx wrangler deploy`.
 4. **Razorpay webhook:** add `https://<your address>/api/webhooks/razorpay` with the events `payment.authorized`, `payment.captured` and `payment.failed`. Use the same secret as `RAZORPAY_WEBHOOK_SECRET`.
@@ -56,6 +56,8 @@ The real API code then runs inside the browser with a pretend payment window. Or
 To run the API on your computer, copy `.env.example` to `.dev.vars`, fill it in, then run `npm run build` and `npx wrangler dev`.
 
 Never put keys in the code, in a commit or in a chat.
+
+Supabase's security check lists "RLS enabled, no policy" for all four tables. That is intended: only the API's secret key may reach them. A change to the database goes in a new file in `supabase/migrations/`, never in the old one.
 
 ## Before taking real money
 
@@ -71,4 +73,4 @@ Order emails or messages, tracking after payment, refunds from our side, GST inv
 
 ## What has been tested
 
-`npm test` runs the real API and database code, with stand-ins for Razorpay and file storage that follow their documentation. The Worker has run in Cloudflare's local runtime. **No request has been sent to the real Razorpay or Supabase yet**, so do steps 1 to 5 above before trusting it.
+`npm test` runs the real API and database code, with stand-ins for Razorpay and file storage that follow their documentation. The Worker has run in Cloudflare's local runtime. On the real Supabase project, a trial order went through every database function and was rolled back, and the public roles have no access. **The API itself has not yet talked to the real Razorpay or Supabase**, so finish the steps above before trusting it.
