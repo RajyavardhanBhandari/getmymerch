@@ -27,3 +27,7 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 21 | Dec 2026 | Keep the store out of Google until it has a real address and real prices | Google would show our estimates as offers, and a preview could be listed in place of the shop |
 | 22 | Dec 2026 | Write ten different pages for what people search for, not one template per city or keyword | Google hides sites that publish near-copies, and people need real advice |
 | 23 | Dec 2026 | Give each product type its own address | Google does not list the part of an address after `#` |
+| 24 | Dec 2026 | Sign in with an emailed code, and no password | Nothing to forget or steal, and the same step makes the account |
+| 25 | Dec 2026 | Keep our own session in the API, and leave the database closed to signed-in browsers | One door to customers' addresses and pictures is easier to guard than rules on every table |
+| 26 | Dec 2026 | Let only the database decide what a discount code takes off | One place holds the rules, and it is the place that knows who used a code |
+| 27 | Dec 2026 | Reorder at today's prices | Costs change, and the button shows the price before anyone taps it |

@@ -17,11 +17,13 @@ import { DESIGN_FONTS, getFont } from "@/lib/fonts";
 import { cutOut } from "@/lib/cutout";
 import { removeBackground } from "@/lib/images";
 import { MAX_DIRECT_QTY, countPieces, formatPrice, nextBreak, resolveOptions, unitPrice, type Options, type Sizes } from "@/lib/pricing";
-import { addArtwork, getOriginal, getState, update, useStore } from "@/lib/store";
+import { replaced } from "@/lib/replaced";
 import { getShape } from "@/lib/shapes";
+import { addArtwork, getOriginal, getState, update, useStore } from "@/lib/store";
 import { buildTemplate, type Template } from "@/lib/templates";
 import { layersWithName, textAspect, textBox } from "@/lib/text";
 import { UploadError } from "@/lib/upload-error";
+import { SaveDesign } from "../account/SaveDesign";
 import { UploadButton, artFromUpload, useUpload } from "../ArtworkField";
 import { OptionCards, describeOptions } from "../OptionCards";
 import { ProductPreview } from "../ProductPreview";
@@ -44,9 +46,6 @@ export function Studio({ product }: { product: Product }) {
   if (!ready) return <p className="wrap py-20 text-quiet">Opening the studio…</p>;
   return <Editor product={product} />;
 }
-
-/** What each product held before a design was carried over to it. */
-const replaced = new Map<string, Design>();
 
 function startingDesign(product: Product): Design {
   const { designs, art } = getState();
@@ -281,6 +280,7 @@ function Editor({ product }: { product: Product }) {
             </div>
           )}
           <span className="ml-auto" />
+          <SaveDesign {...{ product, colour, options, design }} />
           <ToolButton label="Undo" disabled={!past.length} onClick={undo}><Undo2 size={20} aria-hidden /></ToolButton>
           <ToolButton label="Redo" disabled={!future.length} onClick={redo}><Redo2 size={20} aria-hidden /></ToolButton>
           <ToolButton label={zoom ? "Show whole product" : "Zoom to print area"} onClick={() => setZoom(!zoom)}>

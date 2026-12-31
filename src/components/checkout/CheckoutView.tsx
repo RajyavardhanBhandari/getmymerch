@@ -5,16 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { priceCart } from "@/lib/cart";
-import { EMPTY_CONTACT, STATES, checkContact, deliveryFor, type CheckoutState, type Contact } from "@/lib/checkout";
-import { OrderError, checkoutState, createOrder, filesFor, linkPending, orderLink, rememberOrder, requestIdFor } from "@/lib/order/client";
+import { EMPTY_CONTACT, STATES, checkContact, deliveryFor, totalOf, type CheckoutState, type Contact, type Discount } from "@/lib/checkout";
+import { getAccount } from "@/lib/account/client";
+import { OrderError, checkoutState, createOrder, filesFor, keepAddress, linkPending, orderLink, quoteDiscount, readAddress, rememberOrder, requestIdFor } from "@/lib/order/client";
 import { DELIVERY } from "@/lib/price-list";
 import { formatPrice } from "@/lib/pricing";
 import { getState, useStore } from "@/lib/store";
 import { describeOptions } from "../OptionCards";
+import { SignInNote } from "../account/SignIn";
+import { DiscountField } from "./DiscountField";
 import { Items, Totals } from "./Summary";
 import { usePayment, wordsFor } from "./usePayment";
 
-const DRAFT = "getmymerch-address";
+const CODE = "getmymerch-code";
 type Errors = Partial<Record<keyof Contact, string>>;
 
 export function CheckoutView() {
@@ -25,29 +28,50 @@ export function CheckoutView() {
   const [contact, setContact] = useState(EMPTY_CONTACT);
   const [errors, setErrors] = useState<Errors>({});
   const [problem, setProblem] = useState("");
+  const [discount, setDiscount] = useState<(Discount & { subtotal: number }) | null>(null);
   const [leaving, setLeaving] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const { pay, step, setStep, sheet } = usePayment();
   const busy = !!step || leaving;
 
   useEffect(() => {
-    void checkoutState().then((s) => {
-      // The address lasts until the tab is closed, so a refresh does not lose it.
-      try { setContact({ ...EMPTY_CONTACT, ...(JSON.parse(sessionStorage.getItem(DRAFT) ?? "{}") as Partial<Contact>) }); } catch { /* start empty */ }
+    void checkoutState().then(async (s) => {
+      const typed = readAddress();
+      const customer = s.open && !typed ? await getAccount() : null;
+      setContact({ ...EMPTY_CONTACT, ...(typed ?? customer?.contact ?? (customer && { email: customer.email })) });
       setState(s);
     });
   }, []);
 
   const { lines, groups, total: subtotal, pieces } = priceCart(cart);
   const delivery = deliveryFor(subtotal);
-  const total = subtotal + delivery;
+  const total = totalOf(subtotal, discount?.off);
   const blocked = groups.some((g) => g.overLimit || g.qty < g.min) || lines.some((l) => !l.qty);
+
+  const pickDiscount = (d: Discount | null) => {
+    setDiscount(d && { ...d, subtotal });
+    try { if (d) sessionStorage.setItem(CODE, d.code); else sessionStorage.removeItem(CODE); } catch { /* it stays on screen */ }
+  };
+  // A code added earlier in this visit comes back, and follows the cart if another tab changes it.
+  useEffect(() => {
+    if (!state?.open || !subtotal || discount?.subtotal === subtotal) return;
+    let code = discount?.code;
+    try { code ??= sessionStorage.getItem(CODE) ?? undefined; } catch { /* no code */ }
+    if (!code) return;
+    let live = true;
+    quoteDiscount(code, subtotal).then((d) => live && setDiscount({ ...d, subtotal }), () => {
+      if (!live) return;
+      setDiscount(null);
+      try { sessionStorage.removeItem(CODE); } catch { /* nothing to clear */ }
+    });
+    return () => { live = false; };
+  }, [state, subtotal, discount]);
 
   const set = (key: keyof Contact, value: string) => {
     const next = { ...contact, [key]: value };
     setContact(next);
     if (errors[key]) setErrors({ ...errors, [key]: undefined });
-    try { sessionStorage.setItem(DRAFT, JSON.stringify(next)); } catch { /* it stays on screen */ }
+    keepAddress(next);
   };
   const showErrors = (found: Errors) => {
     setErrors(found);
@@ -65,7 +89,7 @@ export function CheckoutView() {
     try {
       const now = getState();
       const contents = {
-        contact: checked.contact, total, files: await filesFor(now.cart, now.artworks),
+        contact: checked.contact, total, ...(discount && { discountCode: discount.code }), files: await filesFor(now.cart, now.artworks),
         lines: now.cart.map(({ slug, colour, options, design, sizes, names }) => ({ slug, colour, options, design, sizes, ...(names && { names }) })),
       };
       const requestId = await requestIdFor(contents, now.cart.map((l) => l.id));
@@ -76,11 +100,13 @@ export function CheckoutView() {
       const after = await pay(key, order);
       if (after.status === "paid") {
         setLeaving(true);
+        try { sessionStorage.removeItem(CODE); } catch { /* nothing to clear */ }
         router.push(orderLink(key));
       } else setProblem(after.paymentProblem ? `${after.paymentProblem} Your cart is safe, so you can try again.` : "Payment was not finished. Your cart is safe, so you can try again.");
     } catch (e) {
       setStep("");
       if (e instanceof OrderError && e.fields) showErrors(e.fields);
+      if (e instanceof OrderError && e.code === "bad_discount") pickDiscount(null);
       setProblem(wordsFor(e));
     }
   };
@@ -95,6 +121,13 @@ export function CheckoutView() {
     <Field {...{ label, error: errors[key], name: key }}>
       {(props) => <input {...props} {...input} className="field min-h-13 aria-invalid:border-danger" value={contact[key]} onChange={(e) => set(key, e.target.value)} />}
     </Field>
+  );
+  const sums = (
+    <>
+      <Totals {...{ subtotal, delivery, total, discount: discount?.off, discountCode: discount?.code }} />
+      <DiscountField {...{ subtotal, value: discount, disabled: busy, onChange: pickDiscount }} />
+      <FreeFrom subtotal={subtotal} />
+    </>
   );
   const action = (
     <button type="submit" form="checkout" disabled={busy} className="btn btn-primary min-h-14 w-full px-4 text-lg disabled:!bg-blue/80 disabled:!text-white">
@@ -118,6 +151,7 @@ export function CheckoutView() {
 
         <fieldset disabled={busy} className="mt-9 grid gap-5">
           <legend className="mb-5 font-display text-2xl font-semibold">Contact</legend>
+          <SignInNote onSignedIn={(c) => { if (!contact.address) { const next = { ...(c.contact ?? { ...contact, email: c.email }) }; setContact(next); keepAddress(next); setErrors({}); } }} />
           {field("name", "Full name", { autoComplete: "name", autoCapitalize: "words", enterKeyHint: "next" })}
           <div className="grid gap-5 sm:grid-cols-2">
             {field("phone", "Mobile number", { type: "tel", inputMode: "tel", autoComplete: "tel", enterKeyHint: "next" })}
@@ -142,16 +176,13 @@ export function CheckoutView() {
             )}
           </Field>
         </fieldset>
-        <div className="mt-10 lg:hidden">
-          <Totals {...{ subtotal, delivery, total }} />
-          <FreeFrom subtotal={subtotal} />
-        </div>
+        <div className="mt-10 lg:hidden">{sums}</div>
       </form>
 
       <aside className="hidden self-start rounded-panel bg-soft p-7 lg:sticky lg:top-24 lg:block">
         <h2 className="mb-5 md:text-2xl">Your order</h2>
         <div className="-mr-3 max-h-[42vh] overflow-y-auto pr-3"><Items items={items} /></div>
-        <div className="mt-6 border-t border-line pt-5"><Totals {...{ subtotal, delivery, total }} /><FreeFrom subtotal={subtotal} /></div>
+        <div className="mt-6 border-t border-line pt-5">{sums}</div>
         {problem && <p role="alert" className="mt-5 rounded-control border-l-4 border-danger bg-white p-4">{problem}</p>}
         <div className="mt-6">{action}</div>
       </aside>

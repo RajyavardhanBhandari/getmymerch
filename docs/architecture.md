@@ -10,6 +10,7 @@ src/components/          Everything visible
   home/                  Homepage sections
   studio/                The design studio
   checkout/              Checkout, payment and the order page
+  account/               Sign-in, saved designs and Order again
 src/lib/                 Rules and data, no visuals
 server/                  The orders API, run by Cloudflare (see checkout.md)
 supabase/migrations/     The database
@@ -36,6 +37,7 @@ docs/                    These pages
 | `/products/<slug>/` | `(site)/products/[slug]/page.tsx` | `ProductView` |
 | `/studio/<slug>/` | `studio/[slug]/page.tsx` | `studio/Studio` |
 | `/cart/` | `(site)/cart/page.tsx` | `CartView` |
+| `/account/` | `(site)/account/page.tsx` | `account/AccountView` |
 | `/checkout/` | `(checkout)/checkout/page.tsx` | `checkout/CheckoutView` |
 | `/order/#<number>.<secret>` | `(checkout)/order/page.tsx` | `checkout/OrderPage` |
 
@@ -53,6 +55,7 @@ docs/                    These pages
 | `cart.ts` | Cart lines and quantity pricing |
 | `checkout.ts` | Address rules, delivery charge, and what an order contains. Shared with the API |
 | `order/client.ts` | How the pages call the API |
+| `account/client.ts`, `order/again.ts` | Accounts, saved designs and reorders. See [their page](accounts-and-discounts.md) |
 | `store.ts` | Everything remembered in the browser |
 | `images.ts` | Checking uploads and removing plain backgrounds |
 | `mockup.ts` | The picture people save or share |
@@ -64,7 +67,7 @@ docs/                    These pages
 
 ## What is stored, and where
 
-Designs, artwork, chosen colours and the cart are saved in the visitor's browser (IndexedDB, database `getmymerch`). Uploaded files are kept in their original quality for the future print file. **Nothing is sent to a server until someone presses Pay.** Clearing browser data deletes it.
+Designs, artwork, chosen colours and the cart are saved in the visitor's browser (IndexedDB, database `getmymerch`). Uploaded files are kept in their original quality for the future print file. **Artwork is only sent to a server when someone presses Pay, or saves a design to their account.** Clearing browser data deletes it.
 
 Artwork added on the homepage or in the shop is different: it shows on every product for that visit only and is not saved. A new visit starts with the sample designs. `saved.ts` decides what is kept.
 
@@ -74,4 +77,4 @@ After someone presses Pay, the order, the address and the original artwork are s
 
 ## Not built yet
 
-Accounts, order tracking after payment, order emails, refunds, invoices, quotes above 100 pieces, print files, admin panel, PDF artwork, legal pages.
+Order tracking after payment, order emails, refunds, invoices, quotes above 100 pieces, print files, admin panel, PDF artwork, legal pages.

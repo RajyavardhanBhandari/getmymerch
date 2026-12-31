@@ -5,7 +5,6 @@ import { useState } from "react";
 import { getColour } from "@/lib/catalog";
 import { priceCart } from "@/lib/cart";
 import { deliveryFor } from "@/lib/checkout";
-import { savedOrders } from "@/lib/order/client";
 import { printSizes } from "@/lib/design";
 import { MAX_DIRECT_QTY, formatPrice } from "@/lib/pricing";
 import { getState, update, useStore } from "@/lib/store";
@@ -37,7 +36,7 @@ export function CartView() {
         {undo}
         <p className="mt-4 text-lg text-quiet">Design something and it will wait for you here.</p>
         <Link href="/shop/" className="btn btn-primary mt-7">Shop products</Link>
-        {savedOrders().length > 0 && <Link href="/order/" className="mt-3 flex min-h-11 w-fit items-center font-semibold underline underline-offset-4">See your orders</Link>}
+        <Link href="/account/" className="mt-3 flex min-h-11 w-fit items-center font-semibold underline underline-offset-4">Your designs and orders</Link>
       </div>
     );
 

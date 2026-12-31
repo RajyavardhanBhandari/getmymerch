@@ -1,28 +1,21 @@
-import type { OrderView, PaymentStart } from "../src/lib/checkout.ts";
-import { MAX_FILE_BYTES, fileType } from "../src/lib/file-type.ts";
+import { cleanCode, totalOf, type Contact, type Discount, type DiscountAnswer, type OrderView, type PaymentStart } from "../src/lib/checkout.ts";
+import { formatPrice } from "../src/lib/pricing.ts";
 import { checkOrder } from "./check-order.ts";
 import { hmac, orderNumber, same, sha256 } from "./crypto.ts";
 import { ApiError } from "./errors.ts";
+import { asDownload, json, readJson, readPicture } from "./http.ts";
+import { account, whoIs } from "./account.ts";
 import type { Deps, Order } from "./ports.ts";
 
 // The orders API. docs/checkout.md describes each address and the path of an order.
 
-const json = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
-const linkToken = async (deps: Deps, number: string) => (await hmac(deps.linkSecret, `order:${number}`)).slice(0, 40);
+export const linkToken = async (deps: Deps, number: string) => (await hmac(deps.linkSecret, `order:${number}`)).slice(0, 40);
 const filePath = (number: string, id: string) => `${number}/${id}`;
 
-const view = ({ providerOrderId: _p, files, ...order }: Order): OrderView => {
+export const view = ({ providerOrderId: _p, files, ...order }: Order): OrderView => {
   void _p;
   return { ...order, files: files.map(({ id, name, w, h, original, uploaded }) => ({ id, name, w, h, original, uploaded })) };
 };
-
-async function readJson(request: Request, max = 1_000_000): Promise<unknown> {
-  const text = await request.text();
-  if (text.length > max) throw new ApiError(413, "too_large", "This cart is too large to send.");
-  try { return text ? JSON.parse(text) : {}; } catch { throw new ApiError(400, "bad_order", "The order could not be read. Try again."); }
-}
 
 /** Without the private link, an order looks as if it does not exist. */
 async function openOrder(deps: Deps, request: Request, number: string) {
@@ -32,15 +25,44 @@ async function openOrder(deps: Deps, request: Request, number: string) {
   return order;
 }
 
+const refusedWords = (a: Extract<DiscountAnswer, { refused: string }>) => ({
+  unknown: "That discount code is not valid.",
+  ended: "That discount code has ended.",
+  used_up: "That discount code has been used up.",
+  already_used: "You have already used that discount code.",
+  first_order_only: "That discount code is for a first order only.",
+  too_small: `That discount code starts at ${formatPrice(a.minSubtotal ?? 0)} of products.`,
+})[a.refused];
+
+async function discountFor(deps: Deps, code: string, subtotal: number, who?: Contact, order?: string): Promise<Discount> {
+  const answer = await deps.db.quoteDiscount(code, subtotal, who, order);
+  if ("refused" in answer) throw new ApiError(422, "bad_discount", refusedWords(answer));
+  return answer;
+}
+
+/** For showing on the checkout page only. The order works its own discount out again. */
+async function quote(deps: Deps, request: Request) {
+  const { code, subtotal } = (await readJson(request)) as { code?: unknown; subtotal?: unknown };
+  if (typeof code !== "string" || !code || code.length > 40 || !Number.isSafeInteger(subtotal) || (subtotal as number) < 1 || (subtotal as number) > 1e9)
+    throw new ApiError(400, "bad_discount", "Enter a discount code.");
+  return json(await discountFor(deps, cleanCode(code), subtotal as number));
+}
+
 async function create(deps: Deps, request: Request) {
   const checked = checkOrder(await readJson(request));
-  const { requestId: _r, ...contents } = checked;
-  void _r;
-  const requestHash = await sha256(JSON.stringify(contents));
+  const { requestId, code, shownTotal, ...contents } = checked;
+  const discount = code ? await discountFor(deps, code, checked.subtotal, checked.contact, requestId) : null;
+  const total = totalOf(checked.subtotal, discount?.off);
+  if (shownTotal !== total) throw new ApiError(409, "price_changed", "The price has changed. Refresh the page to see the new total.", { total });
+  const fresh = { ...contents, discount: discount?.off ?? 0, discountCode: discount?.code ?? null, total };
+  const requestHash = await sha256(JSON.stringify(fresh));
   for (let tries = 0; tries < 5; tries++) {
-    const order = await deps.db.createOrder({ ...checked, number: orderNumber(), requestHash, test: deps.payments.test });
+    const order = await deps.db.createOrder({ ...fresh, requestId, number: orderNumber(), requestHash, test: deps.payments.test });
     if (order === "number_taken") continue;
     if (order === "reused") throw new ApiError(409, "request_reused", "The cart changed while paying. Try again.");
+    // Orders placed while signed in go into the account. The order stands even if that fails.
+    const customer = await whoIs(deps, request).catch(() => null);
+    if (customer) await deps.accounts.claimOrder(customer.id, order.number).catch((e: unknown) => console.error("claim", String(e)));
     return json({ order: view(order), token: await linkToken(deps, order.number) }, 201);
   }
   throw new Error("No free order number");
@@ -50,12 +72,7 @@ async function upload(deps: Deps, request: Request, order: Order, id: string) {
   const file = order.files.find((f) => f.id === id);
   if (!file) throw new ApiError(404, "not_found", "That picture is not part of this order.");
   if (order.status === "paid" || file.uploaded) return json({ order: view(order) });
-  const tooLarge = new ApiError(413, "too_large", `${file.name} is over 25 MB. Use a smaller file.`);
-  if (Number(request.headers.get("Content-Length") ?? 0) > MAX_FILE_BYTES) throw tooLarge;
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.length > MAX_FILE_BYTES) throw tooLarge;
-  const type = fileType(bytes, file.name);
-  if (!type) throw new ApiError(415, "bad_file", `${file.name} is not a PNG, JPG, WebP or SVG picture.`);
+  const { bytes, type } = await readPicture(request, file.name);
   await deps.files.put(filePath(order.number, id), bytes, type);
   return json({ order: view(await deps.db.fileUploaded(order.number, id, type, bytes.length)) });
 }
@@ -64,13 +81,7 @@ async function download(deps: Deps, order: Order, id: string) {
   const file = order.files.find((f) => f.id === id && f.uploaded);
   const body = file && (await deps.files.get(filePath(order.number, id)));
   if (!body) throw new ApiError(404, "not_found", "That picture is not available.");
-  // Customers' SVG files can hold scripts, so nothing here may ever open as a page of ours.
-  return new Response(body, {
-    headers: {
-      "Content-Type": "application/octet-stream", "Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "sandbox; default-src 'none'", "Cache-Control": "private, max-age=3600",
-    },
-  });
+  return asDownload(body);
 }
 
 async function startPayment(deps: Deps, order: Order) {
@@ -78,6 +89,11 @@ async function startPayment(deps: Deps, order: Order) {
   // Taking money before the pictures arrive would leave an order nobody can print.
   if (order.files.some((f) => !f.uploaded)) throw new ApiError(409, "files_missing", "Your pictures have not finished uploading. Try again.");
   if (order.test !== deps.payments.test) throw new ApiError(409, "order_expired", "This order is out of date. Go back to your cart and check out again.");
+  if (order.discountCode) {
+    // Limits count paid orders, so they are looked at again at the last moment.
+    const now = await deps.db.quoteDiscount(order.discountCode, order.subtotal, order.contact, order.number);
+    if ("refused" in now || now.off !== order.discount) throw new ApiError(409, "bad_discount", "The discount code on this order can no longer be used. Go back to your cart and check out again.");
+  }
   const ready = order.providerOrderId ? order : await deps.db.setProviderOrder(order.number, await deps.payments.createOrder(order.total, order.number));
   const start: PaymentStart = { provider: deps.payments.provider, key: deps.payments.key, providerOrderId: ready.providerOrderId!, amount: order.total };
   return json(start);
@@ -130,8 +146,10 @@ export async function handle(request: Request, deps: Deps | null): Promise<Respo
   try {
     if (route === "GET checkout") return json({ open: !!deps, test: deps?.payments.test ?? true });
     if (!deps) throw new ApiError(503, "closed", "Online payment is not open yet.");
+    if (route === "POST discount") return await quote(deps, request);
     if (route === "POST orders") return await create(deps, request);
     if (route === "POST webhooks/:id" && path[1] === "razorpay") return await webhook(deps, request);
+    if (path[0] === "account") return await account(deps, request, path.slice(1));
     if (path[0] === "orders" && path[1] && path.length <= 4) {
       const order = await openOrder(deps, request, path[1]);
       if (route === "GET orders/:id") return json({ order: view(order) });

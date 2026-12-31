@@ -1,9 +1,10 @@
 import { priceCart, type CartLine } from "../src/lib/cart.ts";
 import { getProduct, sidesOf, type PrintArea, type Product } from "../src/lib/catalog.ts";
-import { checkContact, deliveryFor, type OrderFile, type OrderItem, type OrderRequest } from "../src/lib/checkout.ts";
+import { checkContact, cleanCode, deliveryFor, type OrderFile, type OrderItem, type OrderRequest } from "../src/lib/checkout.ts";
 import { boundsOf, designKey, type Design, type Layer } from "../src/lib/design.ts";
 import { MAX_DIRECT_QTY, countPieces, methodsOf, type Sizes } from "../src/lib/pricing.ts";
 import { ApiError } from "./errors.ts";
+import type { DesignToSave } from "./ports.ts";
 
 // Nothing sent by a browser is trusted. Every field is checked and copied one by one, so
 // unknown fields never reach the database, and every price is worked out again here.
@@ -47,8 +48,8 @@ function layer(raw: unknown, area: PrintArea, files: Set<string>): Layer {
   };
 }
 
-function line(raw: unknown, index: number, files: Set<string>): CartLine {
-  const l = obj(raw, "item");
+/** What is printed on what: the part that cart items and saved designs share. */
+function print(l: Loose, files: Set<string>) {
   const product: Product = getProduct(str(l.slug, 60, "product")) ?? gone("A product in your cart is no longer sold");
   const colour = str(l.colour, 30, "colour");
   if (!product.colours.some((c) => c.id === colour)) gone(`${product.name} no longer comes in that colour`);
@@ -65,6 +66,35 @@ function line(raw: unknown, index: number, files: Set<string>): CartLine {
     design[side] = layers.map((x) => layer(x, product.areas[side]!, files));
   }
   if (!design.front.length && !design.back.length) bad("empty design");
+  return { product, colour, options, design };
+}
+
+const picturesOf = (designs: Design[]) =>
+  new Set(designs.flatMap((d) => [...d.front, ...d.back]).flatMap((l) => (l.type === "image" ? [l.artworkId] : [])));
+
+function pictures(raw: unknown) {
+  return new Map(list(raw, 40, "pictures").map((f) => {
+    const file = obj(f, "picture");
+    const id = match(file.id, UUID, "picture");
+    return [id, { id, name: str(file.name, 255, "picture name"), w: num(file.w, 0, 1e6, "picture"), h: num(file.h, 0, 1e6, "picture"), original: file.original === true }] as const;
+  }));
+}
+
+export function checkDesign(id: string, raw: unknown): DesignToSave {
+  const body = obj(raw, "design");
+  const files = pictures(body.files);
+  const { product, colour, options, design } = print(body, new Set(files.keys()));
+  const used = picturesOf([design]);
+  const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  return {
+    id: match(id, UUID, "design").toLowerCase(), name: name || product.name, slug: product.slug, details: { colour, options, design },
+    files: [...files.values()].filter((f) => used.has(f.id)).map(({ id, name, original }) => ({ id, name, original })),
+  };
+}
+
+function line(raw: unknown, index: number, files: Set<string>): CartLine {
+  const l = obj(raw, "item");
+  const { product, colour, options, design } = print(l, files);
 
   const sizes: Sizes = {};
   for (const [size, n] of Object.entries(obj(l.sizes, "sizes"))) {
@@ -104,7 +134,9 @@ function gone(what: string): never {
 
 export type CheckedOrder = {
   requestId: string; contact: OrderRequest["contact"]; items: OrderItem[]; files: OrderFile[];
-  subtotal: number; delivery: number; total: number;
+  subtotal: number; delivery: number;
+  /** What the browser asked for and showed. api.ts settles both. */
+  code: string | null; shownTotal: unknown;
 };
 
 export function checkOrder(raw: unknown): CheckedOrder {
@@ -113,11 +145,7 @@ export function checkOrder(raw: unknown): CheckedOrder {
   const { contact, errors, ok } = checkContact(obj(body.contact, "address"));
   if (!ok) throw new ApiError(422, "check_address", "Check the highlighted details.", { fields: errors });
 
-  const sent = new Map(list(body.files, 40, "pictures").map((f) => {
-    const file = obj(f, "picture");
-    const id = match(file.id, UUID, "picture");
-    return [id, { id, name: str(file.name, 255, "picture name"), w: num(file.w, 0, 1e6, "picture"), h: num(file.h, 0, 1e6, "picture"), original: file.original === true }] as const;
-  }));
+  const sent = pictures(body.files);
   const rawLines = list(body.lines, 50, "items");
   if (!rawLines.length) throw new ApiError(422, "empty_cart", "Your cart is empty.");
   const cart = rawLines.map((l, i) => line(l, i, new Set(sent.keys())));
@@ -127,13 +155,11 @@ export function checkOrder(raw: unknown): CheckedOrder {
     if (g.overLimit) throw new ApiError(422, "over_limit", `${g.product.name}: more than ${MAX_DIRECT_QTY} pieces of one design need a quote.`);
     if (g.qty < g.min) throw new ApiError(422, "under_minimum", `${g.product.name}: this print method starts at ${g.min} pieces of one design.`);
   }
-  const delivery = deliveryFor(subtotal);
-  const total = subtotal + delivery;
-  if (body.total !== total) throw new ApiError(409, "price_changed", "The price has changed. Refresh the page to see the new total.", { total });
+  const code = body.discountCode === undefined || body.discountCode === null ? null : cleanCode(str(body.discountCode, 40, "discount code"));
 
-  const used = new Set(cart.flatMap((l) => [...l.design.front, ...l.design.back]).flatMap((l) => (l.type === "image" ? [l.artworkId] : [])));
+  const used = picturesOf(cart.map((l) => l.design));
   return {
-    requestId, contact, subtotal, delivery, total,
+    requestId, contact, subtotal, delivery: deliveryFor(subtotal), code, shownTotal: body.total,
     files: [...sent.values()].filter((f) => used.has(f.id)),
     items: lines.map((l) => ({
       slug: l.slug, product: l.product.name, colour: l.colour, colourName: l.product.colours.find((c) => c.id === l.colour)!.name,

@@ -4,10 +4,16 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.6.0 (31 December 2026)
+
 ### Added
 - PDF and Illustrator logos in the studio. Empty paper around the logo is cropped away.
 - A warning on the product when a picture is too blurry to print, with a button that sets the largest good size. Small pictures that were enlarged are caught too.
 - White backgrounds are cleared by themselves, and photos of people, pets and things can be cut out with one tap. It all runs on the visitor's device.
+- Accounts: sign in with an emailed code, no password. Orders are kept together, and checkout fills itself in.
+- Save in the design studio, and open saved designs with their pictures on any device.
+- Order again: one tap from a paid order to a filled-in checkout, at today's prices.
+- Discount codes at checkout, with limits, dates and a minimum. The server and database decide what a code takes off.
 - GitHub runs the types, lint, tests and a full build on every pull request.
 - Ten pages for what people search for, such as custom T-shirts for events, college fests, company T-shirts, sports teams, welcome kits and gifts. Each has its own advice, products, questions and worked prices.
 - A page for each of the nine product types, with advice on choosing.
@@ -18,6 +24,7 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ### Fixed
 - “UV print” and “USB drive” keep their capitals inside sentences.
+- The cart could keep items that were just paid for when the page changed very quickly.
 
 ## 0.5.0 (31 December 2026)
 
