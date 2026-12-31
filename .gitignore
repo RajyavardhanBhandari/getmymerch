@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+.wrangler/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+# Copied from brand/assets by scripts/copy-brand-assets.mjs
+public/brand/
+# Copied from node_modules by the same script
+public/vendor/
+# Working files of tools/renders
+tools/renders/out/
+tools/renders/*.npz
+tools/renders/*.png
+__pycache__/
+.dev.vars*

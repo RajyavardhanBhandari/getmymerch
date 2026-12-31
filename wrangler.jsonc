@@ -1,0 +1,9 @@
+{
+  // Pages are plain files. Only /api/ runs code: server/worker.ts, described in docs/checkout.md.
+  "name": "getmymerch",
+  "main": "./server/worker.ts",
+  "compatibility_date": "2026-12-18",
+  "assets": { "directory": "./out", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  // Up to 30 order requests a minute from one address. One order with many pictures needs several.
+  "ratelimits": [{ "name": "ORDER_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+}

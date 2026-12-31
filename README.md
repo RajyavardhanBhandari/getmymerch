@@ -40,11 +40,12 @@ Read:
 - [Brand Assets README](brand/assets/README.md)
 
 Approved assets:
-- Primary logo: `brand/assets/logo/getmymerch-logo.svg`
-- Light background logo: `brand/assets/logo/getmymerch-logo-light-bg.svg`
-- Dark background logo: `brand/assets/logo/getmymerch-logo-dark-bg.svg`
-- Icon: `brand/assets/logo/getmymerch-icon.svg`
-- Favicon: `brand/assets/favicon.svg`
+- Masters, exactly as approved: `brand/master/logo.png` and `brand/master/icon.png`
+- Full logo: `brand/assets/logo/getmymerch-logo.png` (clear background)
+- Small sizes: `brand/assets/logo/getmymerch-logo-compact.webp`
+- Icon: `brand/assets/logo/getmymerch-icon.png`
+- Emblem for dark fabric: `brand/assets/logo/getmymerch-emblem-on-dark.png`
+- Favicon: `brand/assets/favicon.png`
 
 ### Official palette
 | Token | Hex | Intended role |
@@ -397,3 +398,23 @@ A feature is not complete merely because its screen exists. It is done when:
 ---
 
 **GetMyMerch — Make it yours.**
+
+---
+
+## 15. Current Build
+
+Version 0.8.0 covers the homepage, shop, product pages, design studio, cart, checkout in test mode, accounts, discount codes and pages for Google. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm test           # pricing, print-area, design and cart rules
+npm run build      # finished site in out/
+```
+
+**All documentation is in [docs/](docs/README.md).** Start with [Getting started](docs/getting-started.md) to run or publish the site, and [Products and prices](docs/products-and-prices.md) to change what is sold. Changes are listed in the [changelog](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains commits and versions.
+
+- **All prices, fabric details and size charts are placeholders.**
+- Designs, artwork and the cart stay in the visitor's browser until someone orders or saves a design to an account.
+- Checkout, the orders API and Razorpay payments are built and run in test mode. The Supabase database is ready. Razorpay is not connected yet. See [Checkout and payments](docs/checkout.md).
+- Not built yet: order tracking, order emails, bulk quotes, print files and the admin panel.
