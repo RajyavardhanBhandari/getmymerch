@@ -49,13 +49,14 @@ export function priceBands(product: Product, picked: Partial<Options> | undefine
   })).filter((band) => band.from >= method.min);
 }
 
-/** How many more pieces reach the next price, and what each piece then saves. */
+/** The next lower price: how many more pieces reach it, what each piece then saves, and what the whole order goes up by (or down, if negative). */
 export function nextBreak(product: Product, picked: Partial<Options> | undefined, qty: number, prints: PrintSize[] = ONE_SMALL) {
   const { method } = resolveOptions(product, picked);
   const next = QTY_BREAKS.find((min) => min > Math.max(qty, method.min));
   if (!next) return null;
-  const saving = unitPrice(product, picked, qty, prints).unit - unitPrice(product, picked, next, prints).unit;
-  return saving > 0 ? { add: next - qty, saving } : null;
+  const now = unitPrice(product, picked, qty, prints).unit;
+  const { unit } = unitPrice(product, picked, next, prints);
+  return now > unit ? { add: next - qty, to: next, unit, saving: now - unit, extra: unit * next - now * qty } : null;
 }
 
 /** Lowest price of one piece at a quantity, across every quality and method on offer. */

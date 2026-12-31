@@ -33,7 +33,8 @@ test("one piece costs garment plus print, and drops exactly at each break", () =
   assert.equal(unitPrice(tee, everyday, 9).unit, 39400);
   assert.equal(unitPrice(tee, everyday, 10).unit, 33400);
   assert.equal(unitPrice(tee, everyday, 10, ["small", "large"]).unit, 46400);
-  assert.deepEqual(nextBreak(tee, everyday, 8), { add: 2, saving: 6000 });
+  assert.deepEqual(nextBreak(tee, everyday, 8), { add: 2, to: 10, unit: 33400, saving: 6000, extra: 10 * 33400 - 8 * 39400 });
+  assert.ok(nextBreak(tee, everyday, 9)!.extra < 0, "ten cost less than nine");
   assert.equal(nextBreak(tee, everyday, 50), null);
 });
 

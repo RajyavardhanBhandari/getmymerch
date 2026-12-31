@@ -1,16 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { getColour } from "@/lib/catalog";
-import { priceCart } from "@/lib/cart";
+import { useState, type ComponentProps } from "react";
+import { getColour, inSentence, type Product } from "@/lib/catalog";
+import { priceCart, type PricedLine } from "@/lib/cart";
 import { deliveryFor } from "@/lib/checkout";
 import { printSizes } from "@/lib/design";
 import { MAX_DIRECT_QTY, formatPrice } from "@/lib/pricing";
 import { getState, update, useStore } from "@/lib/store";
+import { BuyMore, biggestSize } from "./BuyMore";
 import { describeOptions } from "./OptionCards";
 import { ProductPreview } from "./ProductPreview";
 import { SizeGrid } from "./SizeGrid";
+
+/** Puts the extra pieces in the line and size that already has the most. */
+function Nudge({ next, product, lines }: { next: ComponentProps<typeof BuyMore>["next"]; product: Product; lines: PricedLine[] }) {
+  const line = lines.toSorted((a, b) => b.qty - a.qty)[0];
+  const size = line && biggestSize(line.sizes, product.sizes);
+  return (
+    <BuyMore
+      className="mt-4 bg-lime" next={next} of={inSentence(product.name)}
+      size={line && [lines.length > 1 && getColour(product, line.colour).name.toLowerCase(), product.sizes.length > 1 && size].filter(Boolean).join(", ")}
+      onAdd={line && size ? () => update((s) => ({ cart: s.cart.map((l) => (l.id === line.id ? { ...l, sizes: { ...l.sizes, [size]: (l.sizes[size] ?? 0) + next.add } } : l)) })) : undefined}
+    />
+  );
+}
 
 export function CartView() {
   const ready = useStore((s) => s.ready);
@@ -109,9 +123,7 @@ export function CartView() {
             </p>
           ) : (
             g.next && g.qty > 0 && (
-              <p key={g.key} className="mt-4 rounded-control bg-white p-3">
-                Add {g.next.add} more of the {g.product.name.replace(/^./, (c) => c.toLowerCase())} design to save {formatPrice(g.next.saving)} on each piece.
-              </p>
+              <Nudge key={g.key} next={g.next} product={g.product} lines={lines.filter((l) => l.key === g.key && !l.names)} />
             )
           ),
         )}

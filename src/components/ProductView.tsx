@@ -7,9 +7,11 @@ import { surfaceOf } from "@/lib/design";
 import { LARGE_PRINT_CM2, SMALL_PRINT_CM2 } from "@/lib/price-list";
 import { MAX_DIRECT_QTY, formatPrice, priceBands, resolveOptions, unitPrice } from "@/lib/pricing";
 import { update, useStore } from "@/lib/store";
+import { PriceLadder } from "./BuyMore";
 import { OptionCards } from "./OptionCards";
 import { ProductCard } from "./ProductCard";
 import { ProductPreview } from "./ProductPreview";
+import { SizeChart } from "./SizeChart";
 import { Swatches } from "./Swatches";
 
 type View = Side | "close";
@@ -23,7 +25,6 @@ export function ProductView({ product, children }: { product: Product; /** Shown
   const options = useStore((s) => s.options[product.slug]);
   const [view, setView] = useState<View>("front");
   const strip = useRef<HTMLDivElement>(null);
-  const [inches, setInches] = useState(false);
 
   const hasDesign = !!design && design.front.length + design.back.length > 0;
   const area = product.areas.front!;
@@ -100,19 +101,14 @@ export function ProductView({ product, children }: { product: Product; /** Shown
             <Swatches product={product} name="colour" value={colour} onChange={(id) => update((s) => ({ colours: { ...s.colours, [product.slug]: id } }))} />
           </div>
 
+          <SizeChart product={product} className="mt-2" />
+
           <div className="mt-5">
             <OptionCards product={product} name="product" value={options} onChange={(o) => update((s) => ({ options: { ...s.options, [product.slug]: o } }))} />
           </div>
 
-          <h2 className="mt-6 font-sans text-base tracking-normal md:text-base">Price per piece</h2>
-          <dl className="mt-2 grid auto-cols-fr grid-flow-col divide-x divide-line rounded-control border border-line text-center">
-            {bands.map((b) => (
-              <div key={b.from} className="py-3">
-                <dt className="text-sm text-quiet">{b.from} to {b.to}</dt>
-                <dd className="mt-0.5 text-[0.9375rem] font-semibold tabular-nums">{formatPrice(b.unit)}</dd>
-              </div>
-            ))}
-          </dl>
+          <h2 className="mt-6 mb-2 font-sans text-base tracking-normal md:text-base">Buy more, pay less per piece</h2>
+          <PriceLadder bands={bands} />
           <p className="mt-2 text-sm text-quiet">
             {quality.gsm ? `${quality.gsm} gsm` : quality.name} with {inSentence(method.name)}, up to {MAX_DIRECT_QTY} pieces of one design.
             {sidesOf(product).length > 1 && ` A small print on the back adds ${formatPrice(secondSide)}.`}
@@ -124,8 +120,8 @@ export function ProductView({ product, children }: { product: Product; /** Shown
         </div>
       </div>
 
-      <div className="wrap grid gap-12 pb-16 md:grid-cols-2 md:gap-14 md:pb-24">
-        <section>
+      <div className="wrap pb-16 md:pb-24">
+        <section className="max-w-3xl">
           <h2 className="md:text-3xl">{product.sizeChart ? "Fabric and care" : "Details"}</h2>
           <dl className="mt-5 border-t border-line">
             {[...product.details, ...(quality.gsm ? [{ label: product.sizeChart ? "Weight" : "Material weight", value: product.qualities.map((x) => x.gsm).join(", ") + " gsm" }] : []), { label: "Largest print", value: sidesOf(product).map((s) => { const { w, h } = surfaceOf(product.areas[s]!); return `${s === "front" ? "Front" : "Back"} ${cm(w)} × ${cm(h)} cm`; }).join(", ") }].map((d) => (
@@ -136,35 +132,6 @@ export function ProductView({ product, children }: { product: Product; /** Shown
             ))}
           </dl>
         </section>
-        {product.sizeChart && (
-          <section>
-            <div className="flex items-end justify-between">
-              <h2 className="md:text-3xl">Size chart</h2>
-              <div role="group" aria-label="Units" className="flex rounded-control border border-ink/25 p-0.5">
-                {[["cm", false], ["inches", true]].map(([label, value]) => (
-                  <button key={String(label)} type="button" aria-pressed={inches === value} onClick={() => setInches(Boolean(value))} className="min-h-10 rounded-[6px] px-3 font-medium aria-pressed:bg-ink aria-pressed:text-white">{label}</button>
-                ))}
-              </div>
-            </div>
-            <table className="mt-5 w-full border-t border-line text-left tabular-nums">
-              <thead>
-                <tr className="border-b border-line text-quiet">
-                  <th scope="col" className="py-3 font-normal">Size</th>
-                  {product.sizeChart.columns.map((c) => <th key={c} scope="col" className="font-normal">{c}, {inches ? "in" : "cm"}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(product.sizeChart.rows).map(([size, row]) => (
-                  <tr key={size} className="border-b border-line">
-                    <th scope="row" className="py-2.5 font-semibold">{size}</th>
-                    {row.map((cm, i) => <td key={i}>{inches ? (cm / 2.54).toFixed(1) : cm}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-3 text-sm text-quiet">Measured around the garment and from the shoulder to the hem.</p>
-          </section>
-        )}
       </div>
 
       {children}

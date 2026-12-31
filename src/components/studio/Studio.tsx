@@ -16,7 +16,7 @@ import {
 import { DESIGN_FONTS, getFont } from "@/lib/fonts";
 import { cutOut } from "@/lib/cutout";
 import { removeBackground } from "@/lib/images";
-import { MAX_DIRECT_QTY, countPieces, formatPrice, nextBreak, resolveOptions, unitPrice, type Options, type Sizes } from "@/lib/pricing";
+import { MAX_DIRECT_QTY, countPieces, formatPrice, nextBreak, priceBands, resolveOptions, unitPrice, type Options, type Sizes } from "@/lib/pricing";
 import { replaced } from "@/lib/replaced";
 import type { PrintMethod } from "@/lib/price-list";
 import { getShape } from "@/lib/shapes";
@@ -25,6 +25,8 @@ import { buildTemplate, type Template } from "@/lib/templates";
 import { layersWithName, textAspect, textBox } from "@/lib/text";
 import { UploadError } from "@/lib/upload-error";
 import { SaveDesign } from "../account/SaveDesign";
+import { BuyMore, PriceLadder, biggestSize } from "../BuyMore";
+import { SizeChart } from "../SizeChart";
 import { UploadButton, artFromUpload, useUpload } from "../ArtworkField";
 import { OptionCards, describeOptions } from "../OptionCards";
 import { ProductPreview } from "../ProductPreview";
@@ -247,6 +249,10 @@ function Editor({ product }: { product: Product }) {
     setSelectedId(design[s].at(-1)?.id ?? null);
   };
 
+  const addTo = biggestSize(sizes, product.sizes);
+  const more = next && pieces > 0 && short <= 0 && (
+    <BuyMore next={next} size={product.sizes.length > 1 ? addTo : undefined} onAdd={names ? undefined : () => { setSizes({ ...sizes, [addTo]: (sizes[addTo] ?? 0) + next.add }); setConfirmed(false); setAdded(null); }} />
+  );
   const other: Side = side === "front" ? "back" : "front";
   /** An empty side can start as a copy of the other one. */
   const copyOver = !layers.length && design[other].length > 0 && (
@@ -521,7 +527,7 @@ function Editor({ product }: { product: Product }) {
                     <Names rows={names} sizes={product.sizes} onFocus={setPiece} onChange={(rows) => { setNames(rows); setConfirmed(false); setAdded(null); setPiece((n) => Math.min(n, rows.length - 1)); }} />
                   </>
                 ) : (
-                  <SizeGrid sizes={product.sizes} value={sizes} onChange={(v) => { setSizes(v); setAdded(null); }} />
+                  <><SizeChart product={product} className="-mt-3 mb-2" /><SizeGrid sizes={product.sizes} value={sizes} onChange={(v) => { setSizes(v); setAdded(null); }} /></>
                 )}
               </div>
               {inCart > 0 && <p className="text-quiet">{inCart} of this design already in your cart count towards the price.</p>}
@@ -533,7 +539,11 @@ function Editor({ product }: { product: Product }) {
                   <div className="flex justify-between font-semibold"><dt>Price per piece</dt><dd>{formatPrice(unit)}</dd></div>
                 </dl>
               )}
-              {next && pieces > 0 && short <= 0 && <p className="rounded-control bg-soft p-3.5">Add {next.add} more to save {formatPrice(next.saving)} on each piece.</p>}
+              {more}
+              <div>
+                <h3 className="mb-2 text-base">Buy more, pay less per piece</h3>
+                <PriceLadder bands={priceBands(product, options, prints)} qty={pieces + inCart} />
+              </div>
               {overLimit && <LimitNote />}
             </>
           )}
@@ -583,6 +593,7 @@ function Editor({ product }: { product: Product }) {
                 </div>
                 <div className="flex justify-between gap-4 py-2.5"><dt>Quality and print</dt><dd className="text-right">{describeOptions(product, options)}</dd></div>
               </dl>
+              {more}
               <Mockup product={product} design={{ front: product.areas.front ? named("front") : [], back: product.areas.back ? named("back") : [] }} colour={colour} />
               {crossing.map((c) => <CrossingNote key={c.layer.id + c.zone.name + c.zone.x} {...c} />)}
               {tooBig && <TooBigNote method={method} />}
