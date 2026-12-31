@@ -24,7 +24,7 @@ export function Header() {
       </a>
       {IS_SAMPLE_CATALOG && (
         <p className="bg-soft px-5 py-1.5 text-center text-sm text-quiet">
-          Preview build. Products, prices and fabric details are samples, and checkout is not open yet.
+          Preview build. Products, prices and fabric details are samples, and no real orders are taken yet.
         </p>
       )}
       <header className="sticky top-0 z-40 border-b border-line bg-white">
