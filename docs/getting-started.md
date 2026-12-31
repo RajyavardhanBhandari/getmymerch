@@ -46,6 +46,6 @@ The site has **not been published to a public address yet**.
 
 - Replace the placeholder prices, fabric details and size charts. See [Products and prices](products-and-prices.md).
 - Set `IS_SAMPLE_CATALOG` to `false` in `src/lib/catalog.ts` to remove the notice at the top.
-- Connect Supabase and Razorpay, and place a test order. See [Checkout and payments](checkout.md).
+- Connect Razorpay and the Supabase key, and place a test order. See [Checkout and payments](checkout.md).
 - Confirm the delivery charge, and build print files and order emails.
 - Add the legal pages: terms, privacy, refunds and shipping.

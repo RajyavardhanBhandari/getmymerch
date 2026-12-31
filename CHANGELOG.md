@@ -14,6 +14,7 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 - New colours spread through the fabric, the hero tries on ideas until someone adds their own, and product pictures grow from the shop into the product page.
 - Checkout: contact and delivery details, delivery charge, and a Pay button that stays in reach on phones.
 - Orders API: works out every price again, saves the order with its original artwork, and confirms payments with Razorpay. Test mode only.
+- The orders database, set up in Supabase and closed to the public.
 - An order page with a private link, an animated confirmation, and a way to pay again after a declined payment.
 - A preview mode (`NEXT_PUBLIC_DEMO_CHECKOUT=1`) to try a whole purchase without any account.
 - 12 tests for orders and payments, run on a real Postgres engine. See `docs/checkout.md`.
