@@ -4,6 +4,12 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.4.0 (31 December 2026)
+
+### Changed
+- The approved GetMyMerch logo and icon replace the earlier SVG versions on the site, in the browser tab, on saved design pictures and in every 3D picture. The ® sign is left out because the name is not registered.
+- Logo files are cut from the masters in `brand/master` by `tools/brand/logo.py`.
+
 ## 0.3.1 (31 December 2026)
 
 ### Fixed
