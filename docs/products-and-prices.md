@@ -20,6 +20,10 @@ price of one piece = product (by quality and quantity)
 
 Example: 10 classic T-shirts at 180 gsm with one small DTF print cost ₹259 + ₹75 = ₹334 each.
 
+## Encouraging larger orders
+
+`BuyMore.tsx` holds both parts: `PriceLadder` (price and saving at each quantity) and `BuyMore` (the next lower price, with a button). Every figure comes from `priceBands` and `nextBreak` in `pricing.ts`, so they follow the price list by themselves. There are no countdowns, stock warnings or made-up discounts, and a saving is always measured against our own price for the smallest quantity.
+
 ## Change a price
 
 Open `src/lib/price-list.ts` and edit the figures. For example:

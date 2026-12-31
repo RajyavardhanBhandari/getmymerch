@@ -4,6 +4,16 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.8.0 (31 December 2026)
+
+### Added
+- Every product page shows what each quantity saves. Tap a quantity to see the total.
+- The studio and the cart say what the next quantity price is, what it adds to the total, and add the pieces with one tap.
+- The size chart can be opened in the studio, where sizes are chosen.
+
+### Changed
+- The size chart stays closed until it is tapped.
+
 ## 0.7.0 (31 December 2026)
 
 ### Added
