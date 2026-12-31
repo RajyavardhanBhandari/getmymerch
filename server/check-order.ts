@@ -93,6 +93,11 @@ function line(raw: unknown, index: number, files: Set<string>): CartLine {
   return { id: String(index), slug: product.slug, colour, options, key: designKey(product, design, options), design, sizes, ...(names && { names }), confirmedAt: "" };
 }
 
+const qualityName = (product: Product, id: string) => {
+  const q = product.qualities.find((x) => x.id === id)!;
+  return q.gsm ? `${q.gsm} gsm ${q.name}` : q.name;
+};
+
 function gone(what: string): never {
   throw new ApiError(422, "not_available", `${what}. Remove it from the cart to continue.`);
 }
@@ -133,7 +138,7 @@ export function checkOrder(raw: unknown): CheckedOrder {
     items: lines.map((l) => ({
       slug: l.slug, product: l.product.name, colour: l.colour, colourName: l.product.colours.find((c) => c.id === l.colour)!.name,
       options: l.options,
-      optionNames: `${l.product.qualities.find((q) => q.id === l.options.quality)!.name}, ${methodsOf(l.product).find((m) => m.id === l.options.method)!.name}`,
+      optionNames: `${qualityName(l.product, l.options.quality)}, ${methodsOf(l.product).find((m) => m.id === l.options.method)!.name}`,
       design: l.design, sizes: l.sizes, ...(l.names && { names: l.names }), qty: l.qty, unit: l.unit, total: l.total,
     })),
   };

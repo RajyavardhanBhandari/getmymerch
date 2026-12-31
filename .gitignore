@@ -13,3 +13,4 @@ tools/renders/out/
 tools/renders/*.npz
 tools/renders/*.png
 __pycache__/
+.dev.vars*

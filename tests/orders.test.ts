@@ -104,7 +104,7 @@ test("an order is saved with our own prices and can only be opened with its priv
   assert.match(number, /^GMM-[2-9A-Z]{7}$/);
   assert.deepEqual([order.subtotal, order.delivery, order.total, order.status, order.test], [54900, 7900, 62800, "pending_payment", true]);
   assert.equal(order.contact.phone, "9876543210");
-  assert.equal(order.items[0]!.optionNames, "Everyday, DTF print");
+  assert.equal(order.items[0]!.optionNames, "180 gsm Everyday, DTF print");
   assert.ok(!("providerOrderId" in order));
   assert.equal((await call("GET", `orders/${number}`, undefined, auth)).status, 200);
   for (const wrong of [{}, { Authorization: "Bearer x" }, { Authorization: `Bearer ${"0".repeat(40)}` }] as Record<string, string>[])
