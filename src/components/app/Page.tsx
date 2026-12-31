@@ -6,5 +6,5 @@ import { ViewTransition, type ReactNode } from "react";
  * The header and the tab bar have their own names in globals.css and stay where they are.
  */
 export const Page = ({ children }: { children: ReactNode }) => (
-  <ViewTransition enter="page" exit="page" default="none"><div>{children}</div></ViewTransition>
+  <ViewTransition enter="page" exit="page" default="none"><div className="bg-white">{children}</div></ViewTransition>
 );

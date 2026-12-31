@@ -1,7 +1,7 @@
 "use client";
 
 import { ImageUp, Search, SlidersHorizontal } from "lucide-react";
-import { startTransition, useDeferredValue, useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useState } from "react";
 import { CATEGORIES, PRODUCTS, categoryAnchor } from "@/lib/catalog";
 import { useHash } from "@/lib/nav";
 import { lowestPrice } from "@/lib/pricing";
@@ -15,12 +15,16 @@ const ALL_COLOURS = [...new Map(PRODUCTS.flatMap((p) => p.colours).map((c) => [c
 const SORTS = [["featured", "Featured first"], ["low", "Lowest price first"], ["high", "Highest price first"]] as const;
 const CHIP = "min-h-11 shrink-0 rounded-full border border-ink/25 px-4 font-medium transition-transform duration-150 hover:border-ink active:scale-95 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white";
 
+/** The choices made here, so coming back from a product finds the shop as it was left. */
+let kept = { picked: null as { hash: string; name: string } | null, typed: "", colour: "", sort: "featured" };
+
 export function ShopView() {
   const hash = useHash();
-  const [picked, setPicked] = useState<{ hash: string; name: string } | null>(null);
-  const [typed, setQuery] = useState("");
-  const [colour, setColour] = useState("");
-  const [sort, setSort] = useState("featured");
+  const [picked, setPicked] = useState(kept.picked);
+  const [typed, setQuery] = useState(kept.typed);
+  const [colour, setColour] = useState(kept.colour);
+  const [sort, setSort] = useState(kept.sort);
+  useEffect(() => { kept = { picked, typed, colour, sort }; }, [picked, typed, colour, sort]);
   const [showArt, setShowArt] = useState(true);
   const [open, setOpen] = useState<"filter" | "art" | null>(null);
   const art = useStore((s) => s.art);

@@ -128,7 +128,10 @@
 /* One page to the next. Phones slide like an app; larger screens draw the new page across. */
 .site-header { view-transition-name: site-header; }
 .tab-bar { view-transition-name: tab-bar; }
-::view-transition-group(.picture) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1); }
+.shop-bar { view-transition-name: shop-bar; }
+::view-transition-old(shop-bar):only-child { display: none; }
+::view-transition-group(site-header), ::view-transition-group(tab-bar), ::view-transition-group(shop-bar) { z-index: 3; }
+::view-transition-group(.picture) { z-index: 2; animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1); }
 ::view-transition-old(.page) { animation: page-dim 0.36s ease-out both; }
 ::view-transition-new(.page) { animation: page-draw 0.42s cubic-bezier(0.6, 0, 0.2, 1) both; }
 @keyframes page-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
@@ -136,10 +139,7 @@
 @media (max-width: 767px) {
   ::view-transition-old(.page) { animation: page-under 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
   ::view-transition-new(.page) { animation: page-over 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
-  [data-nav="back"]::view-transition-old(.page) { animation: page-over 0.28s ease-in reverse both; }
-  [data-nav="back"]::view-transition-new(.page) { animation: page-under 0.28s ease-out reverse both; }
 }
-[data-nav="still"]::view-transition-group(*), [data-nav="still"]::view-transition-old(*), [data-nav="still"]::view-transition-new(*) { animation: none !important; }
 @keyframes page-over { from { transform: translateX(100%); } }
 @keyframes page-under { to { transform: translateX(-28%); opacity: 0.5; } }
 

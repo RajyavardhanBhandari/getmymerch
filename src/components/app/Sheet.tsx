@@ -11,7 +11,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const box = useRef<HTMLDialogElement>(null);
   const start = useRef<number | null>(null);
   const id = useId();
-  useEffect(() => { if (!box.current?.open) box.current?.showModal(); }, []);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!box.current?.open) box.current?.showModal();
+    heading.current?.focus({ preventScroll: true }); // the title is read out first, not "Close"
+  }, []);
 
   /** Slides out before it is taken off the page. */
   const leave = () => {
@@ -49,7 +53,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <div {...drag} className="shrink-0 touch-none px-5 pt-2.5 pb-2 select-none sm:px-7 sm:pt-6">
           <span aria-hidden className="mx-auto mb-1.5 block h-1.5 w-11 rounded-full bg-ink/20 sm:hidden" />
           <div className="flex items-center justify-between gap-4">
-            <h2 id={id} className="text-2xl md:text-2xl">{title}</h2>
+            <h2 id={id} ref={heading} tabIndex={-1} className="text-2xl outline-none md:text-2xl">{title}</h2>
             <button type="button" aria-label="Close" onClick={leave} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-soft"><X aria-hidden /></button>
           </div>
         </div>

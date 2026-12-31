@@ -8,6 +8,7 @@
 | [Design studio](design-studio.md) | Understand and extend the customisation tool |
 | [Checkout and payments](checkout.md) | Understand orders, connect Razorpay and Supabase, and test a payment |
 | [Product images](product-images.md) | See how the pictures are made, and remake or replace them |
+| [The phone version](phone-app.md) | See how the site works like an app on phones |
 | [Motion](motion.md) | See what moves, how, and what must stay still |
 | [Decisions](decisions.md) | Learn why things are the way they are |
 | [Contributing](../CONTRIBUTING.md) | Commit, name versions and release |
