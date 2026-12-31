@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import { PRODUCTS, getProduct } from "@/lib/catalog";
+import { PRODUCTS, getProduct, inSentence } from "@/lib/catalog";
 import { MAX_DIRECT_QTY, formatPrice, methodsOf, nextBreak, priceBands, resolveOptions, unitPrice, type Options } from "@/lib/pricing";
 import { update } from "@/lib/store";
 
@@ -70,7 +70,7 @@ export function TeamPrices() {
           <p className="mt-6 min-h-6 text-white/75">
             {short > 0 ? `${method.name} starts at ${method.min} pieces. Add ${short} more.` : next ? `Add ${next.add} more to save ${formatPrice(next.saving)} on each piece.` : "This is the lowest price online."}
           </p>
-          <Link href={`/studio/${slug}/`} onClick={() => update((s) => ({ options: { ...s.options, [slug]: options } }))} className="btn mt-5 bg-white text-ink hover:bg-white/85">Design the {product.name.replace(/^./, (c) => c.toLowerCase())}</Link>
+          <Link href={`/studio/${slug}/`} onClick={() => update((s) => ({ options: { ...s.options, [slug]: options } }))} className="btn mt-5 bg-white text-ink hover:bg-white/85">Design the {inSentence(product.name)}</Link>
         </div>
       </div>
     </section>

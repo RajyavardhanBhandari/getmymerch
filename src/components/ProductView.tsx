@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ViewTransition, useRef, useState } from "react";
-import { PRODUCTS, getColour, sidesOf, type Product, type Side } from "@/lib/catalog";
+import { ViewTransition, useRef, useState, type ReactNode } from "react";
+import { PRODUCTS, getColour, inSentence, sidesOf, type Product, type Side } from "@/lib/catalog";
 import { MAX_DIRECT_QTY, formatPrice, priceBands, resolveOptions, unitPrice } from "@/lib/pricing";
 import { update, useStore } from "@/lib/store";
 import { OptionCards } from "./OptionCards";
@@ -12,7 +12,7 @@ import { Swatches } from "./Swatches";
 
 type View = Side | "close";
 
-export function ProductView({ product }: { product: Product }) {
+export function ProductView({ product, children }: { product: Product; /** Shown before the other products. */ children?: ReactNode }) {
   const art = useStore((s) => s.art);
   const design = useStore((s) => s.designs[product.slug]);
   const colour = useStore((s) => s.colours[product.slug]) ?? product.colours[0]!.id;
@@ -108,7 +108,7 @@ export function ProductView({ product }: { product: Product }) {
             ))}
           </dl>
           <p className="mt-2 text-sm text-quiet">
-            {quality.gsm ? `${quality.gsm} gsm` : quality.name} with {method.name === "DTF print" ? method.name : method.name.toLowerCase()}, up to {MAX_DIRECT_QTY} pieces of one design.
+            {quality.gsm ? `${quality.gsm} gsm` : quality.name} with {inSentence(method.name)}, up to {MAX_DIRECT_QTY} pieces of one design.
             {sidesOf(product).length > 1 && ` A small print on the back adds ${formatPrice(secondSide)}.`}
             {product.areas.front!.w * product.areas.front!.h > 10000 && !/desk/.test(product.slug) && ` A front print larger than 10 × 10 cm adds ${formatPrice(larger)}.`}
           </p>
@@ -160,6 +160,8 @@ export function ProductView({ product }: { product: Product }) {
           </section>
         )}
       </div>
+
+      {children}
 
       <section className="wrap pb-20 md:pb-28">
         <h2 className="md:text-3xl">{art ? "Your artwork on other products" : "Other products"}</h2>

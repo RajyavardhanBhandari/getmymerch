@@ -21,3 +21,6 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 15 | Dec 2026 | Let previews run the real API code inside the browser | The whole purchase can be tried before any account exists |
 | 16 | Dec 2026 | Make the phone version an app-like website, not a store app | One codebase, no app store fees or reviews, and customers can still keep it on the home screen |
 | 17 | Dec 2026 | Use the browser's own page transitions | They move two still pictures, so they add almost no code and never slow a page load |
+| 18 | Dec 2026 | Keep the store out of Google until it has a real address and real prices | Google would show our estimates as offers, and a preview could be listed in place of the shop |
+| 19 | Dec 2026 | Write ten different pages for what people search for, not one template per city or keyword | Google hides sites that publish near-copies, and people need real advice |
+| 20 | Dec 2026 | Give each product type its own address | Google does not list the part of an address after `#` |

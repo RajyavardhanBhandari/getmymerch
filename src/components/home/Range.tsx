@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CATEGORIES, PRODUCTS, categoryAnchor, getProduct } from "@/lib/catalog";
+import { CATEGORIES, PRODUCTS, categoryPath, getProduct } from "@/lib/catalog";
 import { SAMPLES } from "@/lib/samples";
 import { update, useStore } from "@/lib/store";
 import { ProductCard } from "../ProductCard";
@@ -32,7 +32,7 @@ export function Categories() {
           const [slug, colour] = FACES[c]!;
           return (
             <li key={c} className="w-28 shrink-0 md:w-auto">
-              <Link href={`/shop/#${categoryAnchor(c)}`} className="group block text-center">
+              <Link href={categoryPath(c)} className="group block text-center">
                 <span className="block rounded-panel bg-soft p-2 transition-colors duration-200 group-hover:bg-line">
                   <ProductPreview small lazy product={getProduct(slug)!} colour={colour} className="aspect-square w-full" />
                 </span>

@@ -56,4 +56,5 @@ There are 52 products in nine types. They are in `ITEMS` in `src/lib/catalog.ts`
 4. Add its qualities to `QUALITIES` in `price-list.ts` under the same slug.
 5. Optionally add sample words in `samples.ts`, so the card is not blank.
 6. Run `python tools/renders/areas.py` to see every print area drawn over its picture.
-7. Run `npm test`. It checks the pictures exist and the print area is on the product.
+7. Run `python tools/search/pictures.py` to make its sharing picture.
+8. Run `npm test`. It checks the pictures exist and the print area is on the product.

@@ -7,6 +7,7 @@
 | [Products and prices](products-and-prices.md) | Change prices, qualities, colours, sizes, or add a product |
 | [Design studio](design-studio.md) | Understand and extend the customisation tool |
 | [Checkout and payments](checkout.md) | Understand orders, connect Razorpay and Supabase, and test a payment |
+| [Getting found on Google](search.md) | Change titles, add a page for a search, and set up Search Console |
 | [Product images](product-images.md) | See how the pictures are made, and remake or replace them |
 | [The phone version](phone-app.md) | See how the site works like an app on phones |
 | [Motion](motion.md) | See what moves, how, and what must stay still |
