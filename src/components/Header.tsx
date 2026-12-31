@@ -42,7 +42,7 @@ export function Header() {
           </button>
           <Link href="/" aria-label="GetMyMerch home" className="mr-auto" onClick={() => setOpen(false)}>
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
-            <img src="/brand/logo/getmymerch-logo.svg" alt="GetMyMerch" width="1000" height="360" className="h-[54px] w-auto" />
+            <img src="/brand/logo/getmymerch-logo-compact.svg" alt="GetMyMerch" width="903" height="332" className="h-[52px] w-auto" />
           </Link>
           <nav
             id="menu"

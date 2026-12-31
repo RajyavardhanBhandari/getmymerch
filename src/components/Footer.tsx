@@ -9,7 +9,7 @@ export function Footer() {
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.2fr_1.4fr_0.8fr]">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
-          <img src="/brand/logo/getmymerch-logo.svg" alt="GetMyMerch" width="1000" height="360" loading="lazy" className="-ml-1 h-20 w-auto" />
+          <img src="/brand/logo/getmymerch-logo.svg" alt="GetMyMerch" width="1027" height="360" loading="lazy" className="-ml-1 h-20 w-auto" />
           <p className="mt-4 font-display text-lg font-medium">Your Merch. Your Identity. Your Rules.</p>
         </div>
         <nav aria-label="Products">

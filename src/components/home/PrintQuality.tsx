@@ -17,11 +17,10 @@ function Mark({ pixels }: { pixels: number }) {
     img.onload = () => {
       if (!canvas) return;
       canvas.width = pixels;
-      canvas.height = Math.round((pixels * 360) / 290);
-      // The emblem is the left 29% of the primary logo; the canvas edge crops the rest. The icon-only file clips its lower curve.
-      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width / 0.29, canvas.height);
+      canvas.height = Math.round((pixels * 350) / 280);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
     };
-    img.src = "/brand/logo/getmymerch-logo.svg";
+    img.src = "/brand/logo/getmymerch-icon.svg";
   }, [pixels]);
   return <canvas ref={ref} aria-hidden className="h-56 w-auto" />;
 }

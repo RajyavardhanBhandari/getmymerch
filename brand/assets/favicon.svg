@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="104" fill="#fff"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M320 92c0-31-24-52-52-52-27 0-48 20-48 45" stroke="#FF6B35" stroke-width="22"/>
-    <path d="M268 92v38l-112 65 28 28 84-42 84 42 28-28-112-65" fill="#FF6B35" stroke="#D95A22" stroke-width="8"/>
-    <path d="M120 194 184 160l84 28 84-28 64 34-44 104 10 112-114 24-114-24 10-112z" fill="#fff" stroke="#102B52" stroke-width="22"/>
-    <path d="M184 160l44 52h72l52-52-84 28z" fill="#102B52" stroke="#102B52" stroke-width="12"/>
-    <path d="M144 224l-44 68 74 18M368 224l44 68-74 18" stroke="#FF6B35" stroke-width="18"/>
-    <path d="M96 358c-32-50-22-104 22-138M416 352c38-56 32-124-12-168" stroke="#2563EB" stroke-width="24"/>
-    <path d="M112 396c70 66 212 70 288-12" stroke="#FF6B35" stroke-width="22"/>
-    <path d="M160 318l18-12 42 14-18 66-42-14z" fill="#2563EB" stroke="#102B52" stroke-width="10"/>
-    <path d="M146 304l62-6 20 16-62 8zM156 382l62-6 18 16-62 8z" fill="#FF6B35" stroke="#D95A22" stroke-width="8"/>
-    <path d="M282 292h82v22h-82zM298 314v26h50v-26M270 340h106l28 28-28 28H270z" fill="#102B52" stroke="#102B52" stroke-width="12"/>
-    <path d="M282 360h82l16 8-16 8h-82z" fill="#FF6B35" stroke="#FF6B35" stroke-width="8"/>
-    <path d="M232 246c-28 10-38 40-18 58M228 260l-42 70" stroke="#FF6B35" stroke-width="12"/>
-  </g>
+<rect width="512" height="512" rx="104" fill="#fff"/>
+<g transform="translate(58 8) scale(1.36)"><g stroke-linecap="round" stroke-linejoin="round">
+<path d="M178 66c0-22-18-38-39-38-20 0-36 15-36 34" fill="none" stroke="#FF6B35" stroke-width="15"/>
+<path d="M139 67v28l-78 44 20 20 58-28 58 28 20-20-78-44" fill="#FF6B35" stroke="#D95A22" stroke-width="5"/>
+<path d="M43 142l48-24 48 18 48-18 48 24-30 72 8 74-74 16-74-16 8-74z" fill="#fff" stroke="#102B52" stroke-width="13"/>
+<path d="M91 118l26 32h44l26-32-48 18z" fill="#102B52"/>
+<path d="M58 160l-29 44 48 20M220 160l29 44-48 20" fill="none" stroke="#FF6B35" stroke-width="11"/>
+<path d="M36 259c-23-38-16-78 18-105M242 254c29-42 24-93-9-126" fill="none" stroke="#2563EB" stroke-width="16"/>
+<path d="M48 288c53 50 161 54 219-9" fill="none" stroke="#FF6B35" stroke-width="15"/>
+<path d="M91 221l15-9 30 10-14 49-30-10z" fill="#2563EB" stroke="#102B52" stroke-width="7"/>
+<path d="M82 211l45-5 15 12-45 7zM89 268l45-5 15 12-45 7z" fill="#FF6B35" stroke="#D95A22" stroke-width="5"/>
+<path d="M169 193h61v16h-61zM181 209v20h37v-20M160 229h80l20 21-20 21h-80z" fill="#102B52" stroke="#102B52" stroke-width="7"/>
+<path d="M170 245h62l12 5-12 6h-62z" fill="#FF6B35"/>
+<path d="M139 157c-22 8-29 31-14 44M136 168l-31 53" fill="none" stroke="#FF6B35" stroke-width="8"/>
+</g></g>
 </svg>
