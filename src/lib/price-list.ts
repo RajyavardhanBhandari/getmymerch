@@ -7,6 +7,9 @@
 /** Quantity at which each price column starts. Every price row below has one figure per column. */
 export const QTY_BREAKS = [1, 5, 10, 25, 50] as const;
 
+/** PLACEHOLDER delivery charge in rupees, anywhere in India. Orders of `freeFrom` or more are delivered free. */
+export const DELIVERY = { fee: 79, freeFrom: 1499 } as const;
+
 export type PriceRow = readonly [number, number, number, number, number];
 
 /** A print is small up to this area in square centimetres, about 10 × 10 cm. */
