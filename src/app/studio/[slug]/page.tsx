@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Page } from "@/components/app/Page";
 import { Header } from "@/components/Header";
 import { Studio } from "@/components/studio/Studio";
 import { PRODUCTS, getProduct } from "@/lib/catalog";
@@ -14,13 +15,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `Design your ${product?.name ?? "product"}`, robots: { index: false } };
 }
 
-export default async function Page({ params }: Props) {
+export default async function Route({ params }: Props) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
   return (
     <>
       <Header />
-      <main id="main"><Studio key={product.slug} product={product} /></main>
+      <main id="main"><Page><Studio key={product.slug} product={product} /></Page></main>
     </>
   );
 }

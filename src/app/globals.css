@@ -17,7 +17,8 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-tap-highlight-color: transparent; }
+  button, a, label, summary { touch-action: manipulation; }
   body { @apply bg-white text-ink font-sans text-base antialiased; }
   h1, h2, h3 { @apply font-display font-semibold tracking-tight text-balance; }
   h1 { @apply text-[2.5rem] leading-[1.02] md:text-6xl; }
@@ -93,14 +94,61 @@
 
 /* The turning T-shirt: a tall section with a stage that stays put while it passes. */
 .turn { height: 260vh; }
-.turn-stage { position: sticky; top: 68px; height: calc(100svh - 68px); min-height: 520px; }
+.turn-stage { position: sticky; top: 57px; height: calc(100svh - 57px); min-height: 520px; }
 .turn-words { position: absolute; inset: 0; display: grid; align-content: space-around; font-size: clamp(7rem, 24vw, 21rem); line-height: 0.9; letter-spacing: -0.05em; white-space: nowrap; color: #ff7f4f; }
 .turn-words span { transform: translateX(calc(var(--p, 0) * -45%)); }
 .turn-words span:last-child { transform: translateX(calc(-50% + var(--p, 0) * 45%)); }
 
 .stamp { position: fixed; top: 0; left: 0; z-index: 35; pointer-events: none; perspective: 500px; }
 .stamp svg { position: absolute; translate: -50% -50%; }
-.wipe { position: fixed; inset: 0 -40px 0 0; z-index: 38; pointer-events: none; background: var(--color-soft); border-left: 40px solid var(--color-orange); margin-left: -40px; }
+
+/* A new colour spreads through the fabric from the hem. */
+.dye { animation: dye 0.55s cubic-bezier(0.3, 0.1, 0.3, 1) backwards; transform-origin: 500px 900px; }
+@keyframes dye { from { transform: scale(0); } }
+
+/* The drum of products. --p rolls it with the scroll, --hand by dragging. */
+.ring-room { --w: 150px; --r: 385px; }
+.ring-stage { perspective: 1100px; padding: 3rem 0 4.5rem; }
+.ring-drum { position: relative; width: var(--w); height: calc(var(--w) * 1.22); margin-inline: auto; transform-style: preserve-3d; transform: translateZ(calc(var(--r) * -1)) rotateX(-7deg) rotateY(calc((0.5 - var(--p, 0.5)) * 210deg + var(--hand, 0deg))); }
+.ring-item { position: absolute; inset: 0; backface-visibility: hidden; transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--r)); }
+@media (min-width: 768px) { .ring-room { --w: 270px; --r: 690px; } .ring-stage { perspective: 1900px; padding: 4.5rem 0 7rem; } }
+
+/* Prints being made. The tool and the part it has reached share one clock. */
+.make { --beat: 5.2s linear var(--wait, 0s) infinite; }
+.make-reveal { animation: make-reveal var(--beat); }
+.make-tool { transform: translate(440px, 0); animation: make-tool var(--beat); }
+.make-stitch { animation: make-stitch 0.16s linear infinite alternate; }
+.make-peel { transform: translate(420px, -40px); transform-box: fill-box; transform-origin: 0 100%; animation: make-peel var(--beat); }
+[data-play="off"] * { animation-play-state: paused; }
+@keyframes make-reveal { 0%, 6% { clip-path: inset(0 100% 0 0); } 58%, 94% { clip-path: inset(0); opacity: 1; } 99%, 100% { clip-path: inset(0); opacity: 0; } }
+@keyframes make-tool { 0%, 6% { transform: translate(0, 0); } 58% { transform: translate(400px, 0); } 64%, 100% { transform: translate(440px, 0); } }
+@keyframes make-stitch { to { transform: translateY(-16px); } }
+@keyframes make-peel { 0%, 24% { transform: none; } 66%, 92% { transform: translate(300px, -150px) rotate(38deg) skewX(-14deg); } 93% { transform: translate(-420px, 0); } 100% { transform: none; } }
+
+/* One page to the next. Phones slide like an app; larger screens draw the new page across. */
+.site-header { view-transition-name: site-header; }
+.tab-bar { view-transition-name: tab-bar; }
+::view-transition-group(.picture) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1); }
+::view-transition-old(.page) { animation: page-dim 0.36s ease-out both; }
+::view-transition-new(.page) { animation: page-draw 0.42s cubic-bezier(0.6, 0, 0.2, 1) both; }
+@keyframes page-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes page-dim { to { opacity: 0.4; } }
+@media (max-width: 767px) {
+  ::view-transition-old(.page) { animation: page-under 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+  ::view-transition-new(.page) { animation: page-over 0.32s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
+  [data-nav="back"]::view-transition-old(.page) { animation: page-over 0.28s ease-in reverse both; }
+  [data-nav="back"]::view-transition-new(.page) { animation: page-under 0.28s ease-out reverse both; }
+}
+[data-nav="still"]::view-transition-group(*), [data-nav="still"]::view-transition-old(*), [data-nav="still"]::view-transition-new(*) { animation: none !important; }
+@keyframes page-over { from { transform: translateX(100%); } }
+@keyframes page-under { to { transform: translateX(-28%); opacity: 0.5; } }
+
+/* The mark above the current tab, and the count when something lands in the cart. */
+.tab-mark { position: absolute; inset: -1px auto auto 0; width: 20%; display: grid; justify-items: center; transition: transform 0.3s cubic-bezier(0.2, 1.1, 0.35, 1); }
+.tab-mark > span { width: 2.25rem; height: 3px; border-radius: 0 0 3px 3px; background: var(--color-orange); }
+.pop { animation: pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes pop { from { transform: scale(0.3); } }
+
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -109,7 +157,7 @@
   .marquee-window { overflow-x: auto; }
   .marquee-set[aria-hidden] { display: none; }
   .sewn { display: none; }
-  *, ::before, ::after { animation: none !important; transition: none !important; }
+  *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; }
 }
 
 /* Checkout. On phones the payment sheet slides up from the bottom; on larger screens it is a centred box. */
@@ -125,3 +173,7 @@
 .tick-in { animation: tick-in 0.4s 1.35s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 @keyframes tick-in { from { transform: scale(0); } }
 .tick-draw { stroke-dasharray: 1; animation: ring 0.35s 1.6s ease-out backwards; }
+
+/* Panels with their own scrolling part and a handle to drag. */
+.panel { padding: 0; overflow: hidden; }
+@media (min-width: 640px) { .panel { max-width: 34rem; } }

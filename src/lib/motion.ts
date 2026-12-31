@@ -3,7 +3,7 @@
 // Elements opt in with data attributes; docs/motion.md lists them.
 
 const CALM = "(prefers-reduced-motion: reduce)";
-export const wantsCalm = () => matchMedia(CALM).matches;
+const wantsCalm = () => matchMedia(CALM).matches;
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -44,11 +44,14 @@ function followScroll(root: ParentNode) {
     ask();
   }, { rootMargin: "10% 0px" });
   root.querySelectorAll("[data-scroll]").forEach((el) => watch.observe(el));
-  // Marquees rest while they are off screen.
+  // Marquees and looping pictures rest while they are off screen.
   const rest = new IntersectionObserver((entries) => {
-    for (const e of entries) (e.target as HTMLElement).dataset.marquee = e.isIntersecting ? "on" : "off";
+    for (const e of entries) {
+      const { dataset } = e.target as HTMLElement;
+      dataset["marquee" in dataset ? "marquee" : "play"] = e.isIntersecting ? "on" : "off";
+    }
   });
-  root.querySelectorAll("[data-marquee]").forEach((el) => rest.observe(el));
+  root.querySelectorAll("[data-marquee],[data-play]").forEach((el) => rest.observe(el));
   addEventListener("scroll", ask, { passive: true });
   addEventListener("resize", ask);
   return () => {
@@ -147,16 +150,6 @@ function stamp() {
   };
   document.addEventListener("click", click);
   return () => document.removeEventListener("click", click);
-}
-
-/** A squeegee pass over the new page. */
-export function wipe() {
-  if (wantsCalm()) return;
-  const pass = document.createElement("div");
-  pass.className = "wipe";
-  pass.setAttribute("aria-hidden", "true");
-  document.body.append(pass);
-  void pass.animate([{ transform: "none" }, { transform: "translateX(calc(100% + 40px))" }], { duration: 420, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" }).finished.finally(() => pass.remove());
 }
 
 export function start(root: ParentNode, { stamps }: { stamps: boolean }) {

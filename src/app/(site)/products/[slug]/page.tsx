@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Page } from "@/components/app/Page";
 import { ProductView } from "@/components/ProductView";
 import { PRODUCTS, getProduct } from "@/lib/catalog";
 
@@ -13,8 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return product ? { title: `Custom ${product.name}`, description: product.line } : {};
 }
 
-export default async function Page({ params }: Props) {
+export default async function Route({ params }: Props) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
-  return <ProductView product={product} />;
+  return <Page><ProductView product={product} /></Page>;
 }
