@@ -1,94 +1,90 @@
-"""Writes the logo files and favicon in brand/assets from one description.
+"""Cuts every logo file the site uses from the two approved masters in brand/master.
 
-The words are drawn as outlines. As live text they used whichever font a device had, so
-"GetMy" and "Merch" overlapped and changed shape from one device to the next.
+Nothing is redrawn. The masters are flat pictures on white and black, so this trims them,
+makes the background clear and saves the sizes the site needs.
 
-    pip install fonttools
-    python tools/brand/logo.py
+    pip install pillow numpy
+    python tools/brand/logo.py                  # without the registered mark
+    python tools/brand/logo.py --registered     # with it, once the trademark is registered
 """
-import re
+import sys
 from pathlib import Path
-from fontTools.misc.transform import Transform
-from fontTools.pens.boundsPen import BoundsPen
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = Path(__file__).resolve().parents[2] / "brand/assets/logo"
-# Liberation Sans has the same widths and near-identical shapes to Arial, and an open licence.
-FONTS = "/usr/share/fonts/truetype/liberation/LiberationSans-"
-NAVY, ORANGE, BLUE, RUST, WHITE = "#102B52", "#FF6B35", "#2563EB", "#D95A22", "#FFFFFF"
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "brand/assets"
+REGISTERED = "--registered" in sys.argv
 
 
-def outline(words, style, size, x, y, spacing):
-    """Path data for a line of words, with where its ink starts and ends."""
-    font = TTFont(f"{FONTS}{style}.ttf"); glyphs = font.getGlyphSet(); names = font.getBestCmap()
-    k = size / font["head"].unitsPerEm; path = SVGPathPen(glyphs, lambda n: f"{n:.1f}".rstrip("0").rstrip(".")); ink = BoundsPen(glyphs)
-    for c in words:
-        g = names[ord(c)]; t = Transform(k, 0, 0, -k, x, y)
-        glyphs[g].draw(TransformPen(path, t)); glyphs[g].draw(TransformPen(ink, t))
-        x += glyphs[g].width * k + spacing
-    return path.getCommands(), ink.bounds[0], ink.bounds[2], x
+def clear_white(im):
+    """White becomes clear and every colour keeps its look on white, soft edges included."""
+    a = np.asarray(im.convert("RGB")).astype(float) / 255
+    alpha = 1 - a.min(2)
+    alpha = np.where(alpha < .035, 0, np.clip((alpha - .035) / .60, 0, 1))  # drops the paper grain, keeps solid ink solid
+    safe = np.maximum(alpha, 1e-3)[..., None]
+    rgb = np.clip((a - (1 - alpha[..., None])) / safe, 0, 1)
+    return Image.fromarray((np.dstack([rgb, alpha]) * 255).round().astype("uint8"), "RGBA")
 
 
-def emblem(dark):
-    # On dark backgrounds the outer lines turn white. The details on the shirt stay navy so they can be seen.
-    line = WHITE if dark else NAVY
-    tool = f'<path d="M169 193h61v16h-61zM181 209v20h37v-20M160 229h80l20 21-20 21h-80z" fill="{NAVY}" stroke="{NAVY}" stroke-width="7"/>'
-    halo = tool.replace(f'fill="{NAVY}" stroke="{NAVY}" stroke-width="7"', f'fill="{WHITE}" stroke="{WHITE}" stroke-width="17"') if dark else ""
-    return f'''<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M178 66c0-22-18-38-39-38-20 0-36 15-36 34" fill="none" stroke="{ORANGE}" stroke-width="15"/>
-<path d="M139 67v28l-78 44 20 20 58-28 58 28 20-20-78-44" fill="{ORANGE}" stroke="{RUST}" stroke-width="5"/>
-<path d="M43 142l48-24 48 18 48-18 48 24-30 72 8 74-74 16-74-16 8-74z" fill="#fff" stroke="{line}" stroke-width="13"/>
-<path d="M91 118l26 32h44l26-32-48 18z" fill="{NAVY}"/>
-<path d="M58 160l-29 44 48 20M220 160l29 44-48 20" fill="none" stroke="{ORANGE}" stroke-width="11"/>
-<path d="M36 259c-23-38-16-78 18-105M242 254c29-42 24-93-9-126" fill="none" stroke="{BLUE}" stroke-width="16"/>
-<path d="M48 288c53 50 161 54 219-9" fill="none" stroke="{ORANGE}" stroke-width="15"/>
-<path d="M91 221l15-9 30 10-14 49-30-10z" fill="{BLUE}" stroke="{NAVY}" stroke-width="7"/>
-<path d="M82 211l45-5 15 12-45 7zM89 268l45-5 15 12-45 7z" fill="{ORANGE}" stroke="{RUST}" stroke-width="5"/>
-{halo}{tool}
-<path d="M170 245h62l12 5-12 6h-62z" fill="{ORANGE}"/>
-<path d="M139 157c-22 8-29 31-14 44M136 168l-31 53" fill="none" stroke="{ORANGE}" stroke-width="8"/>
-</g>'''
+def trim(im, pad=0):
+    x0, y0, x1, y1 = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    return im.crop((x0 - pad, y0 - pad, x1 + pad, y1 + pad))
 
 
-def words(dark, x, y, tagline):
-    ink = WHITE if dark else NAVY
-    get, _, _, end = outline("GetMy", "BoldItalic", 104, x, y, -5)
-    # A little air between the two colours; the slant of the M closes the rest.
-    merch, left, right, _ = outline("Merch", "BoldItalic", 104, end + 4, y, -5)
-    out = f'<path d="{get}" fill="{ink}"/>\n<path d="{merch}" fill="{ORANGE}"/>\n'
-    a, w = left + 6, right - left - 6
-    out += f'<path d="M{a:.0f} {y + 28}c{w * .36:.0f}-30 {w * .72:.0f} 18 {w:.0f}-6" fill="none" stroke="{ORANGE}" stroke-width="10"/>\n'
-    if tagline:
-        d, _, right, _ = outline("EMBROIDERY / PRINTING / CUSTOM MERCH", "Bold", 27, x, y + 78, 2)
-        out += f'<path d="{d}" fill="{ink}"/>\n'
-    return out, right
+def backed(im, grow):
+    """The same art on a white die-cut shape, for dark fabric. Without it the white shirt would vanish."""
+    pad = grow * 6
+    big = Image.new("L", (im.width + 2 * pad, im.height + 2 * pad)); big.paste(im.getchannel("A").point(lambda v: 255 if v > 60 else 0), (pad, pad))
+    k = 4; small = big.resize((big.width // k, big.height // k), Image.BOX).point(lambda v: 255 if v > 60 else 0)
+    r = pad // k // 2 * 2 - 1
+    closed = small.filter(ImageFilter.MaxFilter(r)); ImageDraw.floodfill(closed, (0, 0), 128)
+    closed = closed.point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.MinFilter(r - 2 * (grow // k)))
+    shape = closed.resize(big.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(k * 1.5)).point(lambda v: max(0, min(255, int((v - 128) * 3 + 128))))
+    out = Image.new("RGBA", big.size, (255, 255, 255, 0)); out.putalpha(shape); out.alpha_composite(im, (pad, pad))
+    return trim(out, 2)
 
 
-def write(name, box, body, background=""):
-    x, y, w, h = box
-    rect = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{background}"/>\n' if background else ""
-    (ROOT / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}">\n{rect}{body}\n</svg>\n')
+def save(im, name, height, **how):
+    im = im.resize((round(im.width * height / im.height), height), Image.LANCZOS)
+    path = OUT / name; path.parent.mkdir(parents=True, exist_ok=True); im.save(path, **how)
+    print(f"{name}: {im.width} x {im.height}, {path.stat().st_size // 1024} KB")
 
 
-X = 348  # the words start clear of the divider, and the divider clear of the emblem
-def full(dark):
-    text, right = words(dark, X, 170, True)
-    line = f'<path d="M320 75L294 285" fill="none" stroke="{WHITE if dark else NAVY}" stroke-width="4" stroke-linecap="round"/>\n'
-    return f"{emblem(dark)}\n{line}{text}", right
+webp = {"quality": 86, "method": 6}
+on_white = lambda im: Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB")
 
-light, right = full(False); dark, _ = full(True)
-wide = (0, 0, round(right + 30), 360)
-write("getmymerch-logo", wide, light)
-write("getmymerch-logo-light-bg", wide, light, WHITE)
-write("getmymerch-logo-dark-bg", wide, dark, "#111111")
-write("getmymerch-icon", (0, 0, 280, 350), emblem(False))
-small, right = words(False, 312, 208, False)
-write("getmymerch-logo-compact", (0, 10, round(right + 12), 332), f"{emblem(False)}\n{small}")
-(ROOT.parent / "favicon.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="104" fill="#fff"/>
-<g transform="translate(58 8) scale(1.36)">{emblem(False)}</g>
-</svg>
-''')
-print("full", wide, "compact", round(right + 12))
+# The full logo
+logo = Image.open(ROOT / "brand/master/logo.png").convert("RGB")
+if not REGISTERED:
+    ImageDraw.Draw(logo).rectangle((1480, 176, 1524, 222), fill="white")
+clear = clear_white(logo)
+full = trim(clear, 4)
+save(full, "logo/getmymerch-logo.png", full.height)
+save(on_white(full), "logo/getmymerch-logo.webp", 300, **webp)
+
+# Small sizes: the emblem, the divider and the name, without the line of tiny text
+small = clear.copy(); small.paste((0, 0, 0, 0), (606, 352, 1600, 440))
+save(on_white(trim(small, 4)), "logo/getmymerch-logo-compact.webp", 168, **webp)
+
+# The icon tile and the emblem on it
+icon = Image.open(ROOT / "brand/master/icon.png").convert("RGB")
+outside = icon.convert("L"); ImageDraw.floodfill(outside, (0, 0), 0, thresh=100)
+x0, y0, x1, y1 = outside.point(lambda v: 255 if v > 200 else 0).getbbox()
+side = max(x1 - x0, y1 - y0); tile = icon.crop((x0, y0, x1, y1)).resize((side, side), Image.LANCZOS)
+# The master's corners are black. A clean rounded edge just inside them replaces it.
+edge = Image.new("L", (side * 2, side * 2)); ImageDraw.Draw(edge).rounded_rectangle((8, 8, side * 2 - 9, side * 2 - 9), radius=round(side * .444), fill=255)
+inside = edge.resize(tile.size, Image.LANCZOS)
+square = Image.new("RGB", tile.size, "white"); square.paste(tile, (0, 0), inside)
+rounded = square.convert("RGBA"); rounded.putalpha(inside)
+save(rounded, "logo/getmymerch-icon.png", 512)
+save(rounded, "favicon.png", 96)
+save(square, "apple-touch-icon.png", 180)
+emblem = trim(clear_white(square), 4); patch = backed(emblem, 14)
+save(emblem, "logo/getmymerch-emblem.png", 640)
+save(on_white(emblem), "logo/getmymerch-emblem.webp", 480, **webp)
+save(patch, "logo/getmymerch-emblem-on-dark.png", 640)
+
+# Artwork for the 3D pictures (tools/renders)
+for im, name in ((full, "logo"), (emblem, "emblem"), (patch, "emblem-dark")):
+    im.save(ROOT / f"tools/renders/{name}.png")

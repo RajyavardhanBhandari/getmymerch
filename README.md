@@ -40,11 +40,12 @@ Read:
 - [Brand Assets README](brand/assets/README.md)
 
 Approved assets:
-- Primary logo: `brand/assets/logo/getmymerch-logo.svg`
-- Light background logo: `brand/assets/logo/getmymerch-logo-light-bg.svg`
-- Dark background logo: `brand/assets/logo/getmymerch-logo-dark-bg.svg`
-- Icon: `brand/assets/logo/getmymerch-icon.svg`
-- Favicon: `brand/assets/favicon.svg`
+- Masters, exactly as approved: `brand/master/logo.png` and `brand/master/icon.png`
+- Full logo: `brand/assets/logo/getmymerch-logo.png` (clear background)
+- Small sizes: `brand/assets/logo/getmymerch-logo-compact.webp`
+- Icon: `brand/assets/logo/getmymerch-icon.png`
+- Emblem for dark fabric: `brand/assets/logo/getmymerch-emblem-on-dark.png`
+- Favicon: `brand/assets/favicon.png`
 
 ### Official palette
 | Token | Hex | Intended role |
