@@ -8,7 +8,7 @@ import { EMPTY_DESIGN, artToLayer, type Art } from "@/lib/design";
 import { SAMPLES } from "@/lib/samples";
 import { getState, update, useStore } from "@/lib/store";
 import { ArtworkField, artFromUpload, useUpload } from "../ArtworkField";
-import { productImage } from "../Garment";
+import { productImage } from "@/lib/product-image";
 import { ProductPreview } from "../ProductPreview";
 import { Swatches } from "../Swatches";
 

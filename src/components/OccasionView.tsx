@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import { getColour, getProduct, inSentence, type Product } from "@/lib/catalog";
 import { getOccasion, type Occasion } from "@/lib/occasions";
 import { formatPrice, resolveOptions, unitPrice } from "@/lib/pricing";
 import { SAMPLES } from "@/lib/samples";
+import { productImage } from "@/lib/product-image";
 import { Keep } from "./Keep";
 import { OccasionLinks } from "./OccasionLinks";
 import { OccasionProducts } from "./OccasionProducts";
@@ -40,6 +42,8 @@ export function OccasionView({ occasion }: { occasion: Occasion }) {
   const products = occasion.products.map(({ slug }) => getProduct(slug)!);
   const [first, second, third] = products as [Product, Product, Product];
   const colour = getColour(first, occasion.sample.colour).id;
+  // The picture is the largest thing on a phone, so the browser should fetch it first.
+  preload(productImage(first.kind, "front", "shade", true), { as: "image", fetchPriority: "high" });
   return (
     <>
       <section className="wrap grid items-center gap-8 pt-6 pb-14 md:grid-cols-2 md:gap-14 md:pt-8 md:pb-20">
@@ -53,7 +57,7 @@ export function OccasionView({ occasion }: { occasion: Occasion }) {
         </div>
         <div className="grid grid-cols-3 grid-rows-2 gap-2.5 md:gap-4">
           <div className="col-span-2 row-span-2 rounded-panel bg-soft p-3 md:p-6">
-            <ProductPreview product={first} colour={colour} art={occasion.sample.art} label={`${getColour(first, colour).name} ${inSentence(first.name)} with a sample design`} className="aspect-square w-full" />
+            <ProductPreview small product={first} colour={colour} art={occasion.sample.art} label={`${getColour(first, colour).name} ${inSentence(first.name)} with a sample design`} className="aspect-square w-full" />
           </div>
           {[second, third].map((p) => (
             <div key={p.slug} className="grid place-items-center rounded-panel bg-soft p-2 md:p-4">

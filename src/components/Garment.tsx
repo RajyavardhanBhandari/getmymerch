@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { asset } from "@/lib/assets";
 import type { GarmentKind, Side } from "@/lib/catalog";
+import { productImage } from "@/lib/product-image";
 import { useNear } from "@/lib/near";
 
 // Products are 3D renders made for this store. Each view has two pictures: a mask with
@@ -14,8 +14,6 @@ import { useNear } from "@/lib/near";
 const FULL_VIEW = "0 0 1000 1000";
 
 
-export const productImage = (kind: GarmentKind, side: Side, layer: "mask" | "shade" | "shadow", small?: boolean) =>
-  asset(`/products/${kind}-${side}-${layer}${small && layer !== "shadow" ? "-sm" : ""}.webp`);
 
 export function Garment({
   kind,
