@@ -130,12 +130,18 @@ test("webhooks are checked, repeatable, and cannot pay for another order", async
 
 test("the public database roles can read and call nothing", async () => {
   await pg.exec("reset role");
-  for (const role of ["anon", "authenticated"])
-    for (const sql of ["select * from public.orders", "select * from public.payments", "select * from public.order_files", "select public.get_order('x')", "select public.record_payment('x', '{}')"]) {
-      await pg.exec(`set role ${role}`);
-      await assert.rejects(pg.query(sql), /permission denied/, `${role}: ${sql}`);
-      await pg.exec("reset role");
-    }
+  const names = async (sql: string) => (await pg.query<{ name: string }>(sql)).rows.map((r) => r.name);
+  const tables = await names("select oid::regclass::text as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'");
+  const functions = await names("select oid::regprocedure::text as name from pg_proc where pronamespace = 'public'::regnamespace");
+  assert.ok(tables.length >= 10 && functions.length >= 19);
+  for (const role of ["anon", "authenticated"]) {
+    for (const t of tables) assert.deepEqual(await names(`select p as name from unnest(array['select', 'insert', 'update', 'delete']) p where has_table_privilege('${role}', '${t}', p)`), [], `${role}: ${t}`);
+    for (const f of functions) assert.equal((await pg.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, f])).rows[0]!.ok, false, `${role}: ${f}`);
+    await pg.exec(`set role ${role}`);
+    await assert.rejects(pg.query("select * from public.customers"), /permission denied/);
+    await pg.exec("reset role");
+  }
+  assert.deepEqual(await names("select oid::regclass::text as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity"), []);
   await pg.exec("set role service_role");
 });
 

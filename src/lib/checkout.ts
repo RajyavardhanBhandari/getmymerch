@@ -106,4 +106,11 @@ export type OrderView = {
 /** What the browser needs to open the payment window. */
 export type PaymentStart = { provider: "razorpay" | "demo"; key: string; providerOrderId: string; amount: number };
 
+export type Customer = { email: string; /** The address of the latest order. */ contact: Contact | null };
+
+export type SavedDesign = {
+  id: string; name: string; slug: string; colour: string; options: Options; design: Design; updatedAt: string;
+  files: { id: string; name: string; original: boolean; uploaded: boolean }[];
+};
+
 export type CheckoutState = { open: boolean; test: boolean };

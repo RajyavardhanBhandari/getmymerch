@@ -1,7 +1,8 @@
 import { handle } from "./api.ts";
+import { cookieSession } from "./account.ts";
 import type { Deps } from "./ports.ts";
 import { razorpay } from "./razorpay.ts";
-import { supabaseDatabase, supabaseFiles } from "./supabase.ts";
+import { supabaseAccounts, supabaseCodes, supabaseDatabase, supabaseFiles } from "./supabase.ts";
 
 // The entry point on Cloudflare. Pages are served as plain files; only /api/ comes here.
 
@@ -20,7 +21,10 @@ export function depsFrom(env: Env): Deps | null {
   const payments = razorpay({ keyId: RAZORPAY_KEY_ID, keySecret: RAZORPAY_KEY_SECRET, webhookSecret: RAZORPAY_WEBHOOK_SECRET });
   if (!payments.test && env.ALLOW_LIVE_PAYMENTS !== "yes") return null;
   const config = { url: SUPABASE_URL, secretKey: SUPABASE_SECRET_KEY };
-  return { db: supabaseDatabase(config), files: supabaseFiles(config), payments, linkSecret: ORDER_LINK_SECRET };
+  return {
+    db: supabaseDatabase(config), accounts: supabaseAccounts(config), codes: supabaseCodes(config), session: cookieSession,
+    files: supabaseFiles(config), payments, linkSecret: ORDER_LINK_SECRET,
+  };
 }
 
 const worker = {

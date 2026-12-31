@@ -25,15 +25,34 @@ export const count = { captures: 0 };
 await pg.exec(`create role anon; create role authenticated; create role service_role bypassrls;
   grant usage on schema public to anon, authenticated, service_role;
   create schema storage; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
-  create schema auth; create table auth.users (id uuid primary key);`);
+  create schema auth; create table auth.users (id uuid primary key);
+  grant usage on schema auth to service_role; grant select, insert on auth.users to service_role;`);
 for (const file of readdirSync("supabase/migrations").sort()) await pg.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
 await pg.exec("set role service_role");
+
+/** Stands in for Supabase Auth: every address it sends to gets the code 123456. */
+export const mail = { sent: [] as string[], people: new Map<string, string>(), refuse: null as Response | null };
+async function mailbox(path: string, body: { email: string; token: string }) {
+  if (path === "otp") {
+    if (mail.refuse) return mail.refuse.clone();
+    mail.sent.push(body.email);
+    return Response.json({});
+  }
+  if (path !== "verify") return new Response(null, { status: 204 });
+  if (body.token !== "123456" || !mail.sent.includes(body.email)) return Response.json({ error_code: "otp_expired" }, { status: 403 });
+  const id = mail.people.get(body.email) ?? crypto.randomUUID();
+  if (!mail.people.has(body.email)) await pg.query("insert into auth.users (id) values ($1)", [id]);
+  mail.people.set(body.email, id);
+  return Response.json({ access_token: "x", user: { id, email: body.email } });
+}
 
 globalThis.fetch = (async (url: string, init: RequestInit) => {
   const { hostname, pathname } = new URL(url);
   const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
   if (hostname === "db.test") {
     assert.equal((init.headers as Record<string, string>).apikey, env.SUPABASE_SECRET_KEY);
+    if (pathname.startsWith("/auth/v1/")) return mailbox(pathname.slice(9), body);
+    if (init.method === "DELETE") { for (const p of body.prefixes) stored.delete(p); return Response.json([]); }
     if (pathname.startsWith("/storage/")) {
       const key = pathname.split("/order-artwork/")[1]!;
       if (init.method === "POST") { stored.set(key, body); return Response.json({}); }

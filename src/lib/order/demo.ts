@@ -1,6 +1,7 @@
 import { handle } from "../../../server/api.ts";
 import { hmac } from "../../../server/crypto.ts";
 import type { Database, Deps, NewOrder, Order, Payment } from "../../../server/ports.ts";
+import { demoAccounts, demoCodes, demoFiles, demoSession } from "./demo-account";
 
 // The preview's stand-in for the server. It runs the real orders API inside this browser, with
 // orders kept in localStorage and no payment company. Only loaded when a build sets
@@ -53,10 +54,8 @@ const db: Database = {
 const DEMO_CODE = "TEST10";
 
 const SECRET = "preview-only";
-const files = new Map<string, Blob>();
 const deps: Deps = {
-  db, linkSecret: SECRET,
-  files: { put: async (path, bytes, type) => void files.set(path, new Blob([bytes], { type })), get: async (path) => files.get(path) ?? null },
+  db, linkSecret: SECRET, files: demoFiles, accounts: demoAccounts((number) => read().orders[number] ?? null), codes: demoCodes, session: demoSession,
   payments: {
     provider: "demo", key: "demo", test: true,
     createOrder: async () => `demo_${crypto.randomUUID()}`,

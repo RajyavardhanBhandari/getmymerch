@@ -6,6 +6,7 @@
 
 1. The customer fills in the address on `/checkout/` and presses Pay.
 2. The API checks every field, works out the price again and saves the order as `pending_payment`.
+   If a discount code is on the order, the API asks the database what it takes off. See [Accounts, reorders and discount codes](accounts-and-discounts.md).
 3. The original pictures are uploaded. Payment cannot start before they have arrived.
 4. Razorpay's window opens. Card and UPI details are typed there and never reach us.
 5. The API asks Razorpay for the state of the payment. Only a captured payment of the exact total makes the order `paid`.
@@ -48,7 +49,7 @@ The real API code then runs inside the browser with a pretend payment window. Or
 
 ## Connect the accounts (test mode)
 
-1. **Supabase (done):** the project `GetMyMerch` (`vhwzmtnlcvztiimwykco`) runs in Mumbai on the free plan, with the migration applied. Its address is `https://vhwzmtnlcvztiimwykco.supabase.co`. Create a secret key (`sb_secret_…`) for the API in Settings, API Keys. Supabase pauses free projects that are not used for a while. Check it is active before a test.
+1. **Supabase (done):** the project `GetMyMerch` (`vhwzmtnlcvztiimwykco`) runs in Mumbai on the free plan, with the orders and discounts migrations applied. Its address is `https://vhwzmtnlcvztiimwykco.supabase.co`. Create a secret key (`sb_secret_…`) for the API in Settings, API Keys. Supabase pauses free projects that are not used for a while. Check it is active before a test.
 2. **Razorpay:** switch the dashboard to Test Mode and create an API key. The key id starts with `rzp_test_`.
 3. **Cloudflare:** run `npx wrangler login`, then `npx wrangler secret put NAME` for each name in `.env.example`. Then `npm run build` and `npx wrangler deploy`.
 4. **Razorpay webhook:** add `https://<your address>/api/webhooks/razorpay` with the events `payment.authorized`, `payment.captured` and `payment.failed`. Use the same secret as `RAZORPAY_WEBHOOK_SECRET`.
@@ -58,7 +59,7 @@ To run the API on your computer, copy `.env.example` to `.dev.vars`, fill it in,
 
 Never put keys in the code, in a commit or in a chat.
 
-Supabase's security check lists "RLS enabled, no policy" for all four tables. That is intended: only the API's secret key may reach them. A change to the database goes in a new file in `supabase/migrations/`, never in the old one.
+Supabase's security check lists "RLS enabled, no policy" for every table. That is intended: only the API's secret key may reach them. A change to the database goes in a new file in `supabase/migrations/`, never in the old one.
 
 ## Before taking real money
 
