@@ -403,7 +403,7 @@ A feature is not complete merely because its screen exists. It is done when:
 
 ## 15. Current Build
 
-Version 0.6.0 covers the homepage, shop, product pages, design studio, cart, checkout in test mode, accounts, discount codes and pages for Google. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
+Version 0.7.0 covers the homepage, shop, product pages, design studio, cart, checkout in test mode, accounts, discount codes and pages for Google. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
 
 ```bash
 npm install

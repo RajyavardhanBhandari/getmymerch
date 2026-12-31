@@ -4,6 +4,21 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.7.0 (31 December 2026)
+
+### Added
+- Print anywhere on a product, almost from seam to seam, instead of inside one small box. A polo now has its whole front and back.
+- Backs for 22 more products, including mugs, bottles, bags, cushions and notebooks.
+- Buttons, collars and zips are hatched and left out of the print, with a button that moves a design clear of them. Pockets and folds give a note.
+- Right chest, upper back, full front and full back positions.
+- “Print on the back too” with its price, and one tap to use the front design on the back.
+- A rate for full-size prints above 30 × 50 cm, and a largest size for embroidery.
+
+### Changed
+- Pieces of a design that are far apart are priced as separate prints, not as one box around them all.
+- A design keeps its spot when it moves from one garment to another.
+- Zoom goes to the selected piece, so a small chest logo is easy to handle.
+
 ## 0.6.0 (31 December 2026)
 
 ### Added
