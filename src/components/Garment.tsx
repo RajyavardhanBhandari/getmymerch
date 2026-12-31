@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { asset } from "@/lib/assets";
 import type { GarmentKind, Side } from "@/lib/catalog";
 import { useNear } from "@/lib/near";
@@ -44,6 +44,9 @@ export function Garment({
   lazy?: boolean;
 }) {
   const [ref, near] = useNear<SVGSVGElement>(!!lazy);
+  // A new colour spreads through the fabric from the hem up, over the one before it.
+  const [dye, setDye] = useState({ hex, was: "" });
+  if (dye.hex !== hex) setDye({ hex, was: dye.hex });
   const id = useId().replace(/[^\w-]/g, "");
   const picture = (layer: "mask" | "shade" | "shadow") => (
     <image href={productImage(kind, side, layer, small)} width="1000" height="1000" pointerEvents="none" />
@@ -65,7 +68,8 @@ export function Garment({
           </mask>
           {picture("shadow")}
           <g mask={`url(#${id})`}>
-            <rect width="1000" height="1000" fill={hex} />
+            <rect width="1000" height="1000" fill={dye.was || hex} />
+            {dye.was && <circle key={hex} cx="500" cy="900" r="1150" fill={hex} className="dye" />}
             {children}
           </g>
           {picture("shade")}
