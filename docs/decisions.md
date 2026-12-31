@@ -24,3 +24,6 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 18 | Dec 2026 | Cut out photos on the visitor's own device with a small open model | No cost for each picture, and nobody's photo leaves their phone. The model's licence allows commercial use |
 | 19 | Dec 2026 | Save a cut-out as a new PNG, not as an instruction | The printer gets exactly the picture the customer approved |
 | 20 | Dec 2026 | Clear only white backgrounds without asking | Another colour is often part of the logo |
+| 21 | Dec 2026 | Keep the store out of Google until it has a real address and real prices | Google would show our estimates as offers, and a preview could be listed in place of the shop |
+| 22 | Dec 2026 | Write ten different pages for what people search for, not one template per city or keyword | Google hides sites that publish near-copies, and people need real advice |
+| 23 | Dec 2026 | Give each product type its own address | Google does not list the part of an address after `#` |

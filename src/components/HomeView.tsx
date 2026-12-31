@@ -10,6 +10,8 @@ import { KitBanner, SceneTiles } from "./home/Scenes";
 import { StudioTour } from "./home/StudioTour";
 import { TeamPrices } from "./home/TeamPrices";
 import { Turntable } from "./home/Turntable";
+import { OccasionLinks } from "./OccasionLinks";
+import { OCCASIONS } from "@/lib/occasions";
 
 const FACTS = [
   ["Order from one piece", "No minimum on most print methods"],
@@ -73,6 +75,11 @@ export function HomeView() {
       <SceneTiles />
       <Reviews />
       <PrintQuality />
+      <section className="wrap pb-16 md:pb-24">
+        <h2>What are you making it for?</h2>
+        <p className="mt-3 mb-6 max-w-[56ch] text-lg text-quiet">What to order, how to design it and what it costs.</p>
+        <OccasionLinks list={OCCASIONS} />
+      </section>
       <section id="questions" className="wrap grid gap-8 pb-20 md:grid-cols-[1fr_1.6fr] md:pb-28">
         <h2>Questions people ask first</h2>
         <div className="border-t border-line">

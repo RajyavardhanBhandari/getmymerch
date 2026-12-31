@@ -9,6 +9,15 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 - A warning on the product when a picture is too blurry to print, with a button that sets the largest good size. Small pictures that were enlarged are caught too.
 - White backgrounds are cleared by themselves, and photos of people, pets and things can be cut out with one tap. It all runs on the visitor's device.
 - GitHub runs the types, lint, tests and a full build on every pull request.
+- Ten pages for what people search for, such as custom T-shirts for events, college fests, company T-shirts, sports teams, welcome kits and gifts. Each has its own advice, products, questions and worked prices.
+- A page for each of the nine product types, with advice on choosing.
+- Titles, descriptions, sharing pictures, breadcrumbs, a sitemap and product facts for Google. Listing stays off until the store has its address and real prices. See `docs/search.md`.
+
+### Changed
+- The footer links to product types and ideas instead of all 52 products.
+
+### Fixed
+- “UV print” and “USB drive” keep their capitals inside sentences.
 
 ## 0.5.0 (31 December 2026)
 

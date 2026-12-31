@@ -1024,5 +1024,9 @@ export const getColour = (product: Product, id: string): Colour =>
 export const sidesOf = (product: Product) =>
   (["front", "back"] as const).filter((side) => product.areas[side]);
 
-/** Address of a category on the shop page. */
+/** Short name of a category in addresses, such as "drinkware". */
 export const categoryAnchor = (category: string) => category.split(" ")[0]!.toLowerCase();
+export const categoryPath = (category: Category) => `/shop/${categoryAnchor(category)}/`;
+
+/** A product name inside a sentence: "classic T-shirt", but still "USB drive". */
+export const inSentence = (name: string) => (/^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name);

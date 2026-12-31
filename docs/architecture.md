@@ -14,9 +14,11 @@ src/lib/                 Rules and data, no visuals
 server/                  The orders API, run by Cloudflare (see checkout.md)
 supabase/migrations/     The database
 public/products/         Product pictures (see product-images.md)
+public/share/            One plain picture per product, for Google and shared links
 public/scenes/           Large homepage pictures
 tests/                   Rules that must stay true
 tools/renders/           Scripts that make the product pictures
+tools/search/            Script that makes the sharing pictures
 brand/                   Approved logos and brand guidelines
 docs/                    These pages
 ```
@@ -28,7 +30,9 @@ docs/                    These pages
 | Address | File in `src/app` | Main component |
 |---|---|---|
 | `/` | `(site)/page.tsx` | `HomeView` |
-| `/shop/` | `(site)/shop/page.tsx` | `ShopView`. `/shop/#caps` opens one category |
+| `/shop/` | `(site)/shop/page.tsx` | `ShopView`. Older links such as `/shop/#caps` still open one type |
+| `/shop/<type>/` | `(site)/shop/[category]/page.tsx` | `ShopView` with `only` |
+| `/custom/` and `/custom/<slug>/` | `(site)/custom/` | `OccasionView`. See [Getting found on Google](search.md) |
 | `/products/<slug>/` | `(site)/products/[slug]/page.tsx` | `ProductView` |
 | `/studio/<slug>/` | `studio/[slug]/page.tsx` | `studio/Studio` |
 | `/cart/` | `(site)/cart/page.tsx` | `CartView` |
@@ -41,6 +45,8 @@ docs/                    These pages
 |---|---|
 | `price-list.ts` | Every price, quality and print method |
 | `catalog.ts` | Products, colours, sizes, print areas |
+| `categories.ts`, `occasions.ts` | Words on the product type pages and the pages for events, teams and gifts |
+| `search.ts` | Titles, descriptions and facts for Google |
 | `pricing.ts` | How a price is worked out, and the 100-piece limit |
 | `design.ts` | What a design is, how it is placed, resized and moved between products |
 | `templates.ts`, `shapes.tsx`, `fonts.ts` | Ready designs, icons and fonts |
