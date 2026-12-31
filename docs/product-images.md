@@ -27,7 +27,7 @@ export PY=$PWD/.venv/bin/python
 
 ./render.sh mug bottle        # goods, about a minute each on 4 cores
 ./render.sh tee hoodie        # clothing, several minutes each; sews the cloth first
-node logos.mjs                # cuts out the logo for the scenes; needs Playwright
+python ../brand/logo.py       # cuts out the logo for the scenes; needs pillow and numpy
 ./render.sh flatlay rail desk # homepage scenes
 $PY export.py                 # writes the WebP files into public/
 ```

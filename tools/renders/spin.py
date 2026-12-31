@@ -14,7 +14,7 @@ reset(); new=put(shirt,'#FAFAFA')
 print([ (o.name,len(o.data.materials)) for o in new])
 bodies=[o for o in new if o.name.startswith('body')]
 print_on(bodies[:1],HERE+E_,.20,-.235)
-print_on(bodies,HERE+'logo-light.png',.26,-.19,slot=1,flip=True)
+print_on(bodies,HERE+'logo.png',.26,-.19,slot=1,flip=True)
 dg=bpy.context.evaluated_depsgraph_get()
 piv=bpy.data.objects.new('turn',None); bpy.context.collection.objects.link(piv)
 for o in new: m=o.matrix_world.copy(); o.parent=piv; o.matrix_world=m

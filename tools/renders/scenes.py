@@ -37,12 +37,12 @@ def wall(color,y=.03,rough=.9,floor=None):
     if floor is None: bpy.ops.mesh.primitive_plane_add(size=12,location=(0,y,0),rotation=(math.pi/2,0,0)); bpy.context.object.data.materials.append(m)
     else:
         t=np.linspace(0,np.pi/2,24); P=[(-4,floor)]+[(y-.5+.5*math.sin(a),floor+.5-.5*math.cos(a)) for a in t]+[(y,floor+6)]; V=np.array([[(x,p[0],p[1]) for x in(-8,8)] for p in P]); surf('cyc',V,m)
-D='emblem-dark.png'; E_='emblem-light.png'; LD='logo-dark.png'; LL='logo-light.png'
+D='emblem-dark.png'; E_='emblem.png'; LL='logo.png'
 def flatlay():
     wall('#2563EB',.115)
     t=put(lambda:garment('tee'),'#FAFAFA',(-.27,.0,.33),roll=math.radians(-7)); print_on(t,HERE+E_,.20,-.235)
     put(cap,'#1B1B1D',(.215,-.01,.165),roll=math.radians(6),extra=lambda:decal(HERE+D,.043,(0,-.1042,.052)),scale=1.15)
-    put(notebook,'#FF6B35' if 0 else '#1B1B1D',(.215,.085,-.075),roll=math.radians(5),extra=lambda:decal(HERE+LD,.085,(-.012,-.0099,.02)))
+    put(notebook,'#FF6B35' if 0 else '#1B1B1D',(.215,.085,-.075),roll=math.radians(5),extra=lambda:decal(HERE+D,.052,(-.012,-.0099,.02)))
     put(bottle,'#FF6B35' if 0 else '#FAFAFA',(.43,.06,-.19),roll=math.radians(-4),extra=lambda:wrap(decal(HERE+E_,.036,(0,-.0358,.11)),.0358))
     put(keychain,'#FAFAFA',(.455,.105,.215),roll=math.radians(18),extra=lambda:decal(HERE+E_,.020,(0,-.0030,0)))
     put(badge,'#FAFAFA',(.22,.105,-.245),roll=math.radians(-6),extra=lambda:decal(HERE+LL,.050,(0,-.0028,0)))
@@ -69,7 +69,7 @@ def desk():
     wall('#FF6B35',.55,floor=0)
     put(mug,'#FAFAFA',(-.075,-.02,0),yaw=math.radians(8),extra=lambda:wrap(decal(HERE+E_,.050,(0,-.0414,.050)),.0414))
     put(bottle,'#FAFAFA',(.065,.055,0),extra=lambda:wrap(decal(HERE+E_,.040,(0,-.0358,.115)),.0358))
-    put(notebook,'#1B1B1D',(.185,.10,.104),yaw=math.radians(-14),extra=lambda:decal(HERE+LD,.09,(-.012,-.0099,.02)))
+    put(notebook,'#1B1B1D',(.185,.10,.104),yaw=math.radians(-14),extra=lambda:decal(HERE+D,.052,(-.012,-.0099,.02)))
     c=(.055,0,.105); s,cam=setup(RES,SPP,world=.4,transparent=False); s.render.resolution_y=int(RES*.625); area((-.7,-.8,.9),c,(.45,.45),11); area((.9,-.6,.3),c,(.5,.7),2.4); aim(cam,c,.50,1,7,ortho=False); cam.data.lens=85; cam.location=Vector(c)+Vector((-.10,-1.15,.16)); cam.rotation_euler=(Vector(c)-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.dof.use_dof=True; cam.data.dof.focus_distance=1.12; cam.data.dof.aperture_fstop=5.6
 if __name__=='__main__':
     for n in sys.argv[1:]:

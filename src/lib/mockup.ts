@@ -98,8 +98,8 @@ export async function drawMockup(product: Product, design: Design, colour: strin
     out.drawImage(cloth, i * S, 0);
     out.drawImage(shade, i * S, 0, S, S);
   }
-  const logo = await load(asset("/brand/logo/getmymerch-logo.svg")).catch(() => null);
-  if (logo) out.drawImage(logo, 28, S + 6, 314, 110);
+  const logo = await load(asset("/brand/logo/getmymerch-logo.webp")).catch(() => null);
+  if (logo) out.drawImage(logo, 28, S + 6, 337, 110);
   out.fillStyle = "#5C5C66";
   out.textAlign = "right";
   out.font = `500 32px ${getFont("inter").family}`;

@@ -8,8 +8,8 @@ export function Footer() {
     <footer className="border-t border-line">
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.2fr_1.4fr_0.8fr]">
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
-          <img src="/brand/logo/getmymerch-logo.svg" alt="GetMyMerch" width="1027" height="360" loading="lazy" className="-ml-1 h-20 w-auto" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+          <img src="/brand/logo/getmymerch-logo.webp" alt="GetMyMerch" width="920" height="300" loading="lazy" className="-ml-1 h-24 w-auto" />
           <p className="mt-4 font-display text-lg font-medium">Your Merch. Your Identity. Your Rules.</p>
         </div>
         <nav aria-label="Products">

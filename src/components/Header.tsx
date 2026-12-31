@@ -41,8 +41,8 @@ export function Header() {
             {open ? <X aria-hidden /> : <Menu aria-hidden />}
           </button>
           <Link href="/" aria-label="GetMyMerch home" className="mr-auto" onClick={() => setOpen(false)}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
-            <img src="/brand/logo/getmymerch-logo-compact.svg" alt="GetMyMerch" width="903" height="332" className="h-[52px] w-auto" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+            <img src="/brand/logo/getmymerch-logo-compact.webp" alt="GetMyMerch" width="513" height="168" className="h-[56px] w-auto" />
           </Link>
           <nav
             id="menu"

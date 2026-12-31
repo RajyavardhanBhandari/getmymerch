@@ -17,10 +17,10 @@ function Mark({ pixels }: { pixels: number }) {
     img.onload = () => {
       if (!canvas) return;
       canvas.width = pixels;
-      canvas.height = Math.round((pixels * 350) / 280);
+      canvas.height = Math.round((pixels * img.naturalHeight) / img.naturalWidth);
       canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
     };
-    img.src = "/brand/logo/getmymerch-icon.svg";
+    img.src = "/brand/logo/getmymerch-emblem.webp";
   }, [pixels]);
   return <canvas ref={ref} aria-hidden className="h-56 w-auto" />;
 }
@@ -35,7 +35,7 @@ export function PrintQuality() {
       <ul className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
         {LEVELS.map(({ dpi, title, text }) => (
           <li key={title}>
-            <div className="grid place-items-center rounded-panel bg-soft py-10"><Mark pixels={dpi * 2} /></div>
+            <div className="grid place-items-center rounded-panel border border-line bg-white py-10"><Mark pixels={dpi * 2} /></div>
             <h3 className="mt-4 text-xl">{title}</h3>
             <p className="mt-1.5 max-w-[38ch] text-quiet">{text}</p>
           </li>
