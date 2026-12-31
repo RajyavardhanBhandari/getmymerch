@@ -28,6 +28,7 @@ import { Swatches } from "../Swatches";
 import { DesignPanel, ShapePanel } from "./AddPanels";
 import { Mockup } from "./Mockup";
 import { Names } from "./Names";
+import { ProductPicker } from "./ProductPicker";
 import { Stage } from "./Stage";
 
 const STEPS = ["Product", "Artwork", "Place", "Quantity", "Review"] as const;
@@ -260,7 +261,7 @@ function Editor({ product }: { product: Product }) {
     <div onKeyDown={onShortcut} className="md:grid md:h-[calc(100dvh-101px)] md:min-h-[600px] md:grid-cols-[1fr_420px]">
       <h1 className="sr-only">Design your {product.name}</h1>
 
-      <div className="sticky top-[69px] z-20 flex h-[44dvh] min-h-[290px] flex-col bg-soft md:static md:h-auto md:min-h-0">
+      <div className="sticky top-[57px] z-20 flex h-[44dvh] min-h-[290px] flex-col bg-soft md:static md:h-auto md:min-h-0">
         <div className="flex items-center gap-1 p-2 md:p-4">
           {sidesOf(product).length > 1 && (
             <div role="group" aria-label="Side" className="flex rounded-control bg-white p-0.5">
@@ -304,17 +305,7 @@ function Editor({ product }: { product: Product }) {
           {step === 0 && (
             <>
               <div>
-                <h2 className="font-sans text-base tracking-normal md:text-base">Product</h2>
-                <ul className="-mx-5 mt-2 grid snap-x auto-cols-[6.25rem] grid-flow-col grid-rows-1 gap-2 scroll-px-5 overflow-x-auto px-5 pb-2 md:-mx-6 md:scroll-px-6 md:grid-rows-2 md:px-6">
-                  {PRODUCTS.map((p) => (
-                    <li key={p.slug} className="snap-start">
-                      <button type="button" aria-pressed={p.slug === product.slug} onClick={() => p.slug !== product.slug && carryTo(p.slug)} className="w-full rounded-control border border-ink/20 p-1 hover:border-ink aria-pressed:border-ink aria-pressed:ring-1 aria-pressed:ring-ink">
-                        <ProductPreview small product={p} colour={p.colours[0]!.id} layers={p.slug === product.slug ? design.front : fitLayers(design.front, p.areas.front!, false)} className="aspect-square w-full rounded-[5px] bg-soft" />
-                        <span className="block truncate px-0.5 py-1 text-xs">{p.name}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <ProductPicker product={product} layers={design.front} onPick={carryTo} />
                 {sides > 0 && <p className="mt-1 text-sm text-quiet">Your design moves with you to another product.</p>}
               </div>
               <OptionCards
@@ -451,7 +442,7 @@ function Editor({ product }: { product: Product }) {
                 <p className="mt-1 mb-4 text-quiet">{getColour(product, colour).name}. You can add other colours after this one.</p>
                 {textLayers.length > 0 && (
                   <label className="mb-4 flex min-h-11 items-center gap-3 font-medium">
-                    <input type="checkbox" checked={!!names} onChange={(e) => { setPiece(0); setConfirmed(false); setNames(e.target.checked ? [{ name: "", size: product.sizes.length > 1 ? "M" : product.sizes[0]! }] : null); }} />
+                    <input type="checkbox" checked={!!names} onChange={(e) => { setPiece(0); setConfirmed(false); setNames(e.target.checked ? [{ name: "", size: product.sizes.includes("M") ? "M" : product.sizes[0]! }] : null); }} />
                     Put a different name on each piece
                   </label>
                 )}
