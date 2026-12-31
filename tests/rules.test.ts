@@ -5,7 +5,8 @@ import { addToCart, priceCart, type CartLine } from "../src/lib/cart.ts";
 import { SAMPLES } from "../src/lib/samples.ts";
 import { PRODUCTS, getProduct, sidesOf } from "../src/lib/catalog.ts";
 import {
-  EMPTY_DESIGN, arcOf, artToLayer, boundsOf, designKey, fitLayers, inkFor, keepInside, placeAt, printSizes, qualityOf, swapCut,
+  EMPTY_DESIGN, arcOf, artToLayer, boundsOf, clearPart, designKey, fitLayers, inTheWay, inkFor, keepInside, moveLayers, placeAt, presetsFor,
+  printSizes, printablePath, qualityOf, surfaceOf, swapCut, tooBigFor,
   type Artwork, type Design, type ImageLayer, type Layer,
 } from "../src/lib/design.ts";
 import { fileType } from "../src/lib/file-type.ts";
@@ -13,6 +14,7 @@ import { backdropOf, edgeWidths, inkBox, refineMask, sharpness } from "../src/li
 import { METHODS } from "../src/lib/price-list.ts";
 import { nextBreak, priceBands, unitPrice, type Options } from "../src/lib/pricing.ts";
 import { progressOf } from "../src/lib/motion.ts";
+import { pictureOf } from "../src/lib/surfaces.ts";
 import { reviewsToShow } from "../src/lib/reviews.ts";
 import { fromOlder, toSave } from "../src/lib/saved.ts";
 import { TURN_FRAMES, frameAt, loadOrder } from "../src/lib/turn.ts";
@@ -58,7 +60,7 @@ test("every price row falls with quantity and rises with quality", () => {
   }
 });
 
-test("print size comes from the box around everything on a side", () => {
+test("print size comes from the box around the artwork on a side", () => {
   const at = (w: number, h: number): Design => ({ ...EMPTY_DESIGN, front: [{ ...oneSide.front[0]!, w, h, rotation: 0 }] });
   assert.deepEqual(printSizes(at(100, 100)), ["small"]);
   assert.deepEqual(printSizes(at(200, 100)), ["large"]);
@@ -103,11 +105,13 @@ test("artwork always stays inside the print area", () => {
       const area = p.areas[side]!;
       for (const aspect of [0.2, 1, 8])
         for (const rotation of [0, 30, 45, 90])
-          for (const preset of ["chest", "centre", "full"] as const) {
+          for (const { id: preset } of presetsFor(area, side)) {
             const l = keepInside({ id: "a", ...placeAt(area, aspect, preset), rotation }, area);
             const b = boundsOf(l);
-            assert.ok(l.x - b.w / 2 > -0.01 && l.x + b.w / 2 < area.w + 0.01, `${p.slug} ${side} ${preset}`);
-            assert.ok(l.y - b.h / 2 > -0.01 && l.y + b.h / 2 < area.h + 0.01, `${p.slug} ${side} ${preset}`);
+            const s = surfaceOf(area);
+            assert.ok(l.x - b.w / 2 > s.x - 0.01 && l.x + b.w / 2 < s.x + s.w + 0.01, `${p.slug} ${side} ${preset}`);
+            assert.ok(l.y - b.h / 2 > s.y - 0.01 && l.y + b.h / 2 < s.y + s.h + 0.01, `${p.slug} ${side} ${preset}`);
+            if (!rotation && !area.round) assert.deepEqual(inTheWay(l, area).filter((z) => !z.seam), [], `${p.slug} ${side} ${preset} hits something`);
           }
     }
 });
@@ -125,7 +129,7 @@ test("every product has its pictures", () => {
   for (const p of PRODUCTS)
     for (const side of sidesOf(p))
       for (const file of ["mask", "mask-sm", "shade", "shade-sm", "shadow"])
-        assert.ok(existsSync(`public/products/${p.kind}-${side}-${file}.webp`), `${p.kind}-${side}-${file}`);
+        assert.ok(existsSync(`public/products/${p.kind}-${pictureOf(p.kind, side).side}-${file}.webp`), `${p.kind}-${side}-${file}`);
 });
 
 test("a design keeps its shape and fits when it moves to any product", () => {
@@ -279,4 +283,67 @@ test("PDF and Illustrator files are known by their content", () => {
   const bytes = (s: string) => new TextEncoder().encode(s);
   assert.equal(fileType(bytes("%PDF-1.7\n"), "logo.ai"), "application/pdf");
   assert.equal(fileType(bytes("hello"), "logo.pdf"), null);
+});
+
+const at = (x: number, y: number, w: number, h: number): Layer => ({ ...oneSide.front[0]!, id: `${x},${y}`, x, y, w, h, rotation: 0 });
+
+test("the surface holds the usual print area, stays on the picture and is clear of everything in the way", () => {
+  for (const p of PRODUCTS)
+    for (const side of sidesOf(p)) {
+      const a = p.areas[side]!, s = surfaceOf(a);
+      const left = a.cx + (s.x - a.w / 2) * a.scale, top = a.top + s.y * a.scale;
+      assert.ok(left > 80 && left + s.w * a.scale < 920 && top > 80 && top + s.h * a.scale < 950, `${p.slug} ${side}`);
+      assert.ok(s.x <= 0.5 && s.y <= 0.5 && s.x + s.w >= a.w - 0.5 && s.y + s.h >= a.h - 0.5, `${p.slug} ${side} is smaller than the usual area`);
+      const clear = clearPart(a);
+      if (a.zones) assert.ok(clear.w > 60 && clear.h > 60, `${p.slug} ${side}`);
+    }
+});
+
+test("a polo prints on both sides, and the preview leaves out the buttons", () => {
+  const polo = getProduct("polo-t-shirt")!;
+  assert.deepEqual(sidesOf(polo), ["front", "back"]);
+  const front = polo.areas.front!, s = surfaceOf(front);
+  assert.ok(s.w > 300 && s.h > 500);
+  assert.ok(printablePath(front) && !printablePath(polo.areas.back!));
+  const wide = at(s.x + s.w / 2, s.y + 120, 200, 60);
+  assert.ok(inTheWay(wide, front).some((z) => z.name === "buttons"));
+  assert.equal(inTheWay({ ...wide, y: s.y + s.h - 100 }, front).length, 0);
+});
+
+test("a pocket can be printed on, but not across its edge", () => {
+  const front = getProduct("pullover-hoodie")!.areas.front!;
+  const pocket = front.zones!.find((z) => z.name === "pocket")!;
+  const on = at(pocket.x + pocket.w / 2, pocket.y + pocket.h / 2, 60, 40);
+  assert.equal(inTheWay(on, front).length, 0);
+  assert.equal(inTheWay({ ...on, y: pocket.y }, front).length, 1);
+});
+
+test("products that look the same behind can be printed on the back", () => {
+  for (const slug of ["cotton-tote-bag", "ceramic-mug", "steel-bottle"]) {
+    assert.deepEqual(sidesOf(getProduct(slug)!), ["front", "back"], slug);
+  }
+  assert.ok(PRODUCTS.filter((p) => p.areas.back).length > 25);
+});
+
+test("prints far apart are priced apart, and very large ones have their own rate", () => {
+  const sizes = (...front: Layer[]) => printSizes({ front, back: [] });
+  assert.deepEqual(sizes(at(50, 50, 60, 60), at(200, 450, 60, 60)), ["small"]);
+  assert.deepEqual(sizes(at(50, 50, 80, 80), at(140, 50, 80, 80)), ["large"]);
+  assert.deepEqual(sizes(at(150, 250, 300, 500)), ["large"]);
+  assert.deepEqual(sizes(at(150, 250, 310, 500)), ["full"]);
+  assert.deepEqual(printSizes({ front: [at(50, 50, 60, 60)], back: [at(150, 250, 310, 500)] }), ["small", "full"]);
+});
+
+test("embroidery has a largest size, and full size prints cost more than large ones", () => {
+  const embroidery = METHODS.embroidery;
+  assert.ok(!tooBigFor(embroidery, { front: [at(150, 200, 300, 400)], back: [] }));
+  assert.ok(tooBigFor(embroidery, { front: [], back: [at(150, 200, 310, 400)] }));
+  for (const m of Object.values(METHODS)) m.perSide.full.forEach((n, i) => assert.ok(n > m.perSide.large[i]!, m.id));
+});
+
+test("a design keeps its spot when it moves between garments", () => {
+  const [tee, polo] = [getProduct("classic-t-shirt")!.areas.back!, getProduct("polo-t-shirt")!.areas.back!];
+  const s = surfaceOf(tee), to = surfaceOf(polo);
+  const [hem] = moveLayers([at(s.x + s.w / 2, s.y + s.h * 0.9, 80, 30)], tee, polo);
+  assert.ok(Math.abs((hem!.y - to.y) / to.h - 0.9) < 0.02 && Math.abs(hem!.x - to.x - to.w / 2) < 1);
 });

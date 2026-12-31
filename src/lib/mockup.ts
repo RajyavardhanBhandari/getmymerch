@@ -1,8 +1,10 @@
 import { asset } from "./assets";
 import { getColour, sidesOf, type Product } from "./catalog";
-import { arcOf, inkFor, type Artwork, type Design, type Layer, type TextLayer } from "./design";
+import { arcOf, inkFor, printablePath, type Artwork, type Design, type Layer, type TextLayer } from "./design";
 import { getFont } from "./fonts";
+import { productImage } from "./product-image";
 import { getShape } from "./shapes";
+import { pictureOf } from "./surfaces";
 
 // Draws the finished design to a picture people can save or send for approval.
 // It runs in the browser, so artwork never leaves the device.
@@ -78,7 +80,7 @@ export async function drawMockup(product: Product, design: Design, colour: strin
   out.fillRect(0, 0, sheet.width, sheet.height);
   const { hex, name } = getColour(product, colour);
   for (const [i, side] of sides.entries()) {
-    const picture = (layer: string) => load(asset(`/products/${product.kind}-${side}-${layer}.webp`));
+    const picture = (layer: "mask" | "shade" | "shadow") => load(productImage(product.kind, side, layer));
     const [mask, shade, shadow] = await Promise.all([picture("mask"), picture("shade"), picture("shadow")]);
     const cloth = document.createElement("canvas");
     cloth.width = cloth.height = S;
@@ -90,13 +92,23 @@ export async function drawMockup(product: Product, design: Design, colour: strin
     ctx.scale(S / 1000, S / 1000);
     ctx.translate(area.cx - (area.w * area.scale) / 2, area.top);
     ctx.scale(area.scale, area.scale);
+    const printable = printablePath(area);
+    if (printable) ctx.clip(new Path2D(printable), "evenodd");
     for (const layer of design[side]) await layerOn(ctx, layer, hex, artworks);
     ctx.restore();
     ctx.globalCompositeOperation = "destination-in";
-    ctx.drawImage(mask, 0, 0, S, S);
-    out.drawImage(shadow, i * S, 0, S, S);
-    out.drawImage(cloth, i * S, 0);
-    out.drawImage(shade, i * S, 0, S, S);
+    const turned = pictureOf(product.kind, side).flip;
+    const place = (to: CanvasRenderingContext2D, img: CanvasImageSource, x: number, flip: boolean) => {
+      to.save();
+      to.translate(flip ? x + S : x, 0);
+      if (flip) to.scale(-1, 1);
+      to.drawImage(img, 0, 0, S, S);
+      to.restore();
+    };
+    place(ctx, mask, 0, turned);
+    place(out, shadow, i * S, turned);
+    place(out, cloth, i * S, false);
+    place(out, shade, i * S, turned);
   }
   const logo = await load(asset("/brand/logo/getmymerch-logo.webp")).catch(() => null);
   if (logo) out.drawImage(logo, 28, S + 6, 337, 110);

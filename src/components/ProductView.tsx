@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ViewTransition, useRef, useState, type ReactNode } from "react";
 import { PRODUCTS, getColour, inSentence, sidesOf, type Product, type Side } from "@/lib/catalog";
+import { surfaceOf } from "@/lib/design";
+import { LARGE_PRINT_CM2, SMALL_PRINT_CM2 } from "@/lib/price-list";
 import { MAX_DIRECT_QTY, formatPrice, priceBands, resolveOptions, unitPrice } from "@/lib/pricing";
 import { update, useStore } from "@/lib/store";
 import { OptionCards } from "./OptionCards";
@@ -11,6 +13,8 @@ import { ProductPreview } from "./ProductPreview";
 import { Swatches } from "./Swatches";
 
 type View = Side | "close";
+
+const cm = (mm: number) => (mm < 100 ? Math.round(mm) / 10 : Math.round(mm / 10));
 
 export function ProductView({ product, children }: { product: Product; /** Shown before the other products. */ children?: ReactNode }) {
   const art = useStore((s) => s.art);
@@ -52,6 +56,8 @@ export function ProductView({ product, children }: { product: Product; /** Shown
   const first = bands[0]!;
   const lowest = bands.at(-1)!;
   const secondSide = unitPrice(product, options, first.from, ["small", "small"]).unit - first.unit;
+  const most = Math.max(...sidesOf(product).map((s) => { const { w, h } = surfaceOf(product.areas[s]!); return w * h; }));
+  const fullSize = unitPrice(product, options, first.from, ["full"]).unit - first.unit;
   const larger = unitPrice(product, options, first.from, ["large"]).unit - first.unit;
 
   return (
@@ -110,7 +116,7 @@ export function ProductView({ product, children }: { product: Product; /** Shown
           <p className="mt-2 text-sm text-quiet">
             {quality.gsm ? `${quality.gsm} gsm` : quality.name} with {inSentence(method.name)}, up to {MAX_DIRECT_QTY} pieces of one design.
             {sidesOf(product).length > 1 && ` A small print on the back adds ${formatPrice(secondSide)}.`}
-            {product.areas.front!.w * product.areas.front!.h > 10000 && !/desk/.test(product.slug) && ` A front print larger than 10 × 10 cm adds ${formatPrice(larger)}.`}
+            {most > SMALL_PRINT_CM2 * 100 && ` A print larger than 10 × 10 cm adds ${formatPrice(larger)}.`}{most > LARGE_PRINT_CM2 * 100 && ` One larger than 30 × 50 cm adds ${formatPrice(fullSize)}.`}
           </p>
 
           <Link href={`/studio/${product.slug}/`} className="btn btn-primary mt-7 w-full max-md:hidden">{action}</Link>
@@ -122,7 +128,7 @@ export function ProductView({ product, children }: { product: Product; /** Shown
         <section>
           <h2 className="md:text-3xl">{product.sizeChart ? "Fabric and care" : "Details"}</h2>
           <dl className="mt-5 border-t border-line">
-            {[...product.details, ...(quality.gsm ? [{ label: product.sizeChart ? "Weight" : "Material weight", value: product.qualities.map((x) => x.gsm).join(", ") + " gsm" }] : []), { label: "Print area", value: sidesOf(product).map((s) => `${s === "front" ? "Front" : "Back"} ${product.areas[s]!.w / 10} × ${product.areas[s]!.h / 10} cm`).join(", ") }].map((d) => (
+            {[...product.details, ...(quality.gsm ? [{ label: product.sizeChart ? "Weight" : "Material weight", value: product.qualities.map((x) => x.gsm).join(", ") + " gsm" }] : []), { label: "Largest print", value: sidesOf(product).map((s) => { const { w, h } = surfaceOf(product.areas[s]!); return `${s === "front" ? "Front" : "Back"} ${cm(w)} × ${cm(h)} cm`; }).join(", ") }].map((d) => (
               <div key={d.label} className="grid grid-cols-[7rem_1fr] gap-4 border-b border-line py-3.5">
                 <dt className="text-quiet">{d.label}</dt>
                 <dd>{d.value}</dd>

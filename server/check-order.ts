@@ -1,7 +1,7 @@
 import { priceCart, type CartLine } from "../src/lib/cart.ts";
-import { getProduct, sidesOf, type PrintArea, type Product } from "../src/lib/catalog.ts";
+import { getProduct, inSentence, sidesOf, type PrintArea, type Product } from "../src/lib/catalog.ts";
 import { checkContact, cleanCode, deliveryFor, type OrderFile, type OrderItem, type OrderRequest } from "../src/lib/checkout.ts";
-import { boundsOf, designKey, type Design, type Layer } from "../src/lib/design.ts";
+import { boundsOf, designKey, surfaceOf, tooBigFor, type Design, type Layer } from "../src/lib/design.ts";
 import { MAX_DIRECT_QTY, countPieces, methodsOf, type Sizes } from "../src/lib/pricing.ts";
 import { ApiError } from "./errors.ts";
 import type { DesignToSave } from "./ports.ts";
@@ -20,7 +20,7 @@ const match = (v: unknown, re: RegExp, what: string): string => (typeof v === "s
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLOUR = /^(auto|#[0-9a-f]{6})$/i;
 const NAME = /^[a-z0-9-]{1,30}$/;
-/** Rounding slack at the edge of the print area, in mm. */
+/** Rounding slack at the edge of the printable surface, in mm. */
 const SLACK = 1;
 
 function layer(raw: unknown, area: PrintArea, files: Set<string>): Layer {
@@ -30,7 +30,8 @@ function layer(raw: unknown, area: PrintArea, files: Set<string>): Layer {
     w: num(l.w, 0.1, 2000, "size"), h: num(l.h, 0.1, 2000, "size"), rotation: num(l.rotation, -3600, 3600, "angle"),
   };
   const box = boundsOf(place);
-  if (place.x - box.w / 2 < -SLACK || place.y - box.h / 2 < -SLACK || place.x + box.w / 2 > area.w + SLACK || place.y + box.h / 2 > area.h + SLACK)
+  const s = surfaceOf(area);
+  if (place.x - box.w / 2 < s.x - SLACK || place.y - box.h / 2 < s.y - SLACK || place.x + box.w / 2 > s.x + s.w + SLACK || place.y + box.h / 2 > s.y + s.h + SLACK)
     throw new ApiError(422, "outside_print_area", "One design no longer fits its print area. Open it in the studio, check it and add it again.");
   if (l.type === "image") {
     const artworkId = match(l.artworkId, UUID, "picture");
@@ -102,6 +103,9 @@ function line(raw: unknown, index: number, files: Set<string>): CartLine {
     if (!Number.isInteger(count) || !product.sizes.includes(size)) bad("size");
     if (count) sizes[size] = count;
   }
+  const method = methodsOf(product).find((m) => m.id === options.method)!;
+  if (tooBigFor(method, design))
+    throw new ApiError(422, "print_too_big", `${product.name}: this print is too big for ${inSentence(method.name)}. Open it in the studio and make it smaller, or choose another method.`);
   const qty = countPieces(sizes);
   if (!qty) throw new ApiError(422, "no_quantity", `Choose how many you want of ${product.name}, or remove it from the cart.`);
 

@@ -1,5 +1,5 @@
 import type { PrintArea } from "./catalog";
-import { arcOf, type Layer, type TextLayer } from "./design";
+import { arcOf, surfaceOf, type Layer, type TextLayer } from "./design";
 import { getFont } from "./fonts";
 
 let ctx: CanvasRenderingContext2D | null = null;
@@ -41,7 +41,8 @@ export function withWords(layer: TextLayer, words: string, area: PrintArea): Tex
   const curve = layer.curve && layer.run ? layer.curve : 0;
   const size = curve ? layer.h / arcOf(layer.run!, curve).h : layer.h / (oldLines * font.line);
   const box = curve ? arcOf(run, curve) : { w: run, h: font.line };
-  const room = 2 * Math.min(layer.x, area.w - layer.x);
+  const s = surfaceOf(area);
+  const room = 2 * Math.min(layer.x - s.x, s.x + s.w - layer.x);
   const k = Math.min(size, room / box.w);
   return { ...layer, text: words, run: curve ? run : undefined, w: box.w * k, h: box.h * k };
 }

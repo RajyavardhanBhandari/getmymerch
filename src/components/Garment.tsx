@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import type { GarmentKind, Side } from "@/lib/catalog";
 import { productImage } from "@/lib/product-image";
+import { pictureOf } from "@/lib/surfaces";
 import { useNear } from "@/lib/near";
 
 // Products are 3D renders made for this store. Each view has two pictures: a mask with
@@ -46,8 +47,9 @@ export function Garment({
   const [dye, setDye] = useState({ hex, was: "" });
   if (dye.hex !== hex) setDye({ hex, was: dye.hex });
   const id = useId().replace(/[^\w-]/g, "");
+  const turned = pictureOf(kind, side).flip;
   const picture = (layer: "mask" | "shade" | "shadow") => (
-    <image href={productImage(kind, side, layer, small)} width="1000" height="1000" pointerEvents="none" />
+    <image href={productImage(kind, side, layer, small)} width="1000" height="1000" pointerEvents="none" transform={turned ? "matrix(-1 0 0 1 1000 0)" : undefined} />
   );
   return (
     <svg

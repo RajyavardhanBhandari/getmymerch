@@ -55,7 +55,7 @@ export const OCCASIONS: Occasion[] = [
     questions: [
       { q: "Can one order have different sizes and colours?", a: "Yes. Add any mix of sizes from XS to 4XL. All sizes and colours of the same design count towards the quantity price." },
       { q: "How many event T-shirts can I order online?", a: `From 1 to ${MAX_DIRECT_QTY} pieces of one design.` },
-      { q: "Can the sponsors' logos go on the back?", a: "Yes. T-shirts print on both sides, up to 30 × 40 cm. A second print adds to the price, and the studio shows how much before you add it to the cart." },
+      { q: "Can the sponsors' logos go on the back?", a: "Yes. T-shirts print on both sides, almost from seam to seam. A second print adds to the price, and the studio shows how much before you add it to the cart." },
     ],
     related: ["college-fest-t-shirts", "sports-team-t-shirts", "company-t-shirts"],
   },
@@ -285,7 +285,7 @@ export const OCCASIONS: Occasion[] = [
     advice: [
       { title: "Pick the photo before the product", text: "A tall photo suits a frame or a poster. A square crop suits a cushion or a clock. Faces should not sit at the very edge." },
       { title: "Words that age well", text: "Dates, places and nicknames last longer than slogans. Read it aloud once and check the spelling of the name." },
-      { title: "Check the size on the page", text: "Every product page gives the print area in centimetres. Hold a ruler up and you will know if the text is too small." },
+      { title: "Check the size on the page", text: "Every product page gives the largest print in centimetres. Hold a ruler up and you will know if the text is too small." },
     ],
     questions: [
       { q: "Can I order a single gift?", a: "Yes. Everything on this page can be ordered as one piece." },

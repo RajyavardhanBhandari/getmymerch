@@ -15,7 +15,10 @@ export type PriceRow = readonly [number, number, number, number, number];
 /** A print is small up to this area in square centimetres, about 10 × 10 cm. */
 export const SMALL_PRINT_CM2 = 100;
 
-export type PrintSize = "small" | "large";
+/** A print is large up to this area, about 30 × 50 cm. Anything bigger is full size. */
+export const LARGE_PRINT_CM2 = 1500;
+
+export type PrintSize = "small" | "large" | "full";
 
 export type MethodId = "dtf" | "embroidery" | "screen" | "uv" | "engraving";
 
@@ -25,6 +28,8 @@ export type PrintMethod = {
   note: string;
   /** Fewest pieces of one design this method is offered for. */
   min: number;
+  /** Largest single print in square centimetres, where the machine sets a limit. */
+  max?: number;
   perSide: Record<PrintSize, PriceRow>;
 };
 
@@ -34,35 +39,36 @@ export const METHODS: Record<MethodId, PrintMethod> = {
     name: "DTF print",
     note: "Full colour. Good for photos, gradients and small orders.",
     min: 1,
-    perSide: { small: [120, 95, 75, 60, 50], large: [200, 160, 130, 110, 95] },
+    perSide: { small: [120, 95, 75, 60, 50], large: [200, 160, 130, 110, 95], full: [340, 280, 235, 200, 175] },
   },
   embroidery: {
     id: "embroidery",
     name: "Embroidery",
     note: "Stitched thread. Good for simple logos and names.",
     min: 1,
-    perSide: { small: [220, 180, 150, 125, 110], large: [600, 520, 450, 390, 340] },
+    max: 1200,
+    perSide: { small: [220, 180, 150, 125, 110], large: [600, 520, 450, 390, 340], full: [1500, 1350, 1200, 1080, 960] },
   },
   screen: {
     id: "screen",
     name: "Screen print",
     note: "Solid colours at a lower price for larger orders.",
     min: 25,
-    perSide: { small: [50, 50, 50, 50, 35], large: [70, 70, 70, 70, 50] },
+    perSide: { small: [50, 50, 50, 50, 35], large: [70, 70, 70, 70, 50], full: [130, 130, 130, 130, 95] },
   },
   uv: {
     id: "uv",
     name: "UV print",
     note: "Full colour on hard surfaces. Good for logos and photos.",
     min: 1,
-    perSide: { small: [90, 70, 55, 45, 35], large: [180, 145, 115, 95, 80] },
+    perSide: { small: [90, 70, 55, 45, 35], large: [180, 145, 115, 95, 80], full: [320, 260, 210, 175, 150] },
   },
   engraving: {
     id: "engraving",
     name: "Laser engraving",
     note: "Cut into the surface in one metal tone. It does not wear off.",
     min: 1,
-    perSide: { small: [110, 85, 65, 50, 40], large: [190, 150, 120, 100, 85] },
+    perSide: { small: [110, 85, 65, 50, 40], large: [190, 150, 120, 100, 85], full: [340, 270, 220, 185, 160] },
   },
 };
 

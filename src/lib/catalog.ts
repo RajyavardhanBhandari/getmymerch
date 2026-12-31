@@ -2,6 +2,7 @@
 // until the printing partner is confirmed. They will move to the database, managed
 // from the admin dashboard. Prices and fabric qualities are in price-list.ts.
 
+import { withSurfaces } from "./surfaces.ts";
 import { QUALITIES, type MethodId, type Quality } from "./price-list.ts";
 
 export const IS_SAMPLE_CATALOG = true;
@@ -21,8 +22,15 @@ export type Category =
 
 export type Colour = { id: string; name: string; hex: string };
 
-/** Printable zone. `cx`/`top`/`scale` place it on the 1000-unit product picture; `w`/`h` are real millimetres. */
-export type PrintArea = { cx: number; top: number; scale: number; w: number; h: number; round?: boolean };
+export type Rect = { x: number; y: number; w: number; h: number };
+/** A part of the surface that gets in the way. A `seam` can be printed on, but not across its edge. */
+export type PrintZone = Rect & { name: string; seam?: boolean };
+/**
+ * The usual place for a print. `cx`/`top`/`scale` place it on the 1000-unit product picture; `w`/`h` are
+ * real millimetres. `full` is everything that can be printed, and `zones` what is in the way, both in
+ * millimetres from the top left of the usual place. They come from surfaces.ts.
+ */
+export type PrintArea = { cx: number; top: number; scale: number; w: number; h: number; round?: boolean; garment?: boolean; full?: Rect; zones?: PrintZone[] };
 
 export type Product = {
   slug: string;
@@ -175,7 +183,7 @@ const ITEMS: Omit<Product, "qualities">[] = [
     name: "Pullover hoodie",
     kind: "hoodie",
     category: "Hoodies and sweatshirts",
-    line: "Brushed inside, with a front pocket and a large print area on the back.",
+    line: "Brushed inside, with a front pocket and room for a big print on the back.",
     details: [
       { label: "Fabric", value: "Cotton blend fleece" },
       { label: "Fit", value: "Relaxed, unisex" },
@@ -1002,7 +1010,7 @@ const ITEMS: Omit<Product, "qualities">[] = [
   },
 ];
 
-export const PRODUCTS: Product[] = ITEMS.map((item) => ({ ...item, qualities: QUALITIES[item.slug]! }));
+export const PRODUCTS: Product[] = ITEMS.map((item) => ({ ...item, areas: withSurfaces(item.kind, item.areas), qualities: QUALITIES[item.slug]! }));
 
 export const CATEGORIES: Category[] = [
   "T-shirts and polos",

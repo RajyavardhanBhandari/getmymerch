@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { getColour, type PrintArea, type Product, type Side } from "@/lib/catalog";
-import { arcOf, artToLayer, inkFor, type Art, type Artwork, type Layer, type TextLayer } from "@/lib/design";
+import { arcOf, artToLayer, inkFor, printablePath, type Art, type Artwork, type Layer, type TextLayer } from "@/lib/design";
 import { getFont } from "@/lib/fonts";
 import type { MethodId } from "@/lib/price-list";
 import { resolveOptions } from "@/lib/pricing";
@@ -148,12 +148,16 @@ export function ProductPreview({
   const { hex } = getColour(product, colour);
   const shown = area && art && side === "front" ? [artToLayer(art, area)] : layers;
   const print = method ?? resolveOptions(product, options).method.id;
+  const printable = area && shown.length ? printablePath(area) : null;
   const finish = (print === "embroidery" || print === "engraving") && shown.length > 0;
   return (
     <Garment kind={product.kind} side={side} hex={hex} overlay={overlay} {...rest}>
       {area && (
         <g transform={areaTransform(area)}>
           {finish && <Finish id={id} method={print} />}
+          {/* Nothing prints on buttons or a zip, so the preview leaves those parts out. */}
+          {printable && <clipPath id={`${id}p`}><path d={printable} clipRule="evenodd" /></clipPath>}
+          <g clipPath={printable ? `url(#${id}p)` : undefined}>
           <g key={settle} className={settle ? "settle" : undefined} filter={finish ? `url(#${id})` : undefined}>
             {shown.map((layer, i) => (
               <g key={art ? i : layer.id} data-layer={layer.id} transform={`translate(${layer.x} ${layer.y}) rotate(${layer.rotation})`}>
@@ -164,6 +168,7 @@ export function ProductPreview({
                 />
               </g>
             ))}
+          </g>
           </g>
         </g>
       )}

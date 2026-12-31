@@ -4,6 +4,8 @@ import { handle } from "../server/api.ts";
 import { hmac, orderNumber } from "../server/crypto.ts";
 import { depsFrom } from "../server/worker.ts";
 import { checkContact, deliveryFor, type OrderLine } from "../src/lib/checkout.ts";
+import { PRODUCTS } from "../src/lib/catalog.ts";
+import { priceCart } from "../src/lib/cart.ts";
 import { ART, PNG, call, contact, count, env, hook, line, pay, paying, pg, picture, placed, request, text } from "./shop.ts";
 
 test("an order is saved with our own prices and can only be opened with its private link", async () => {
@@ -37,12 +39,33 @@ test("a price, a product or a field changed in the browser is refused", async ()
   await refused({ lines: [line({ sizes: { M: 5 }, options: { quality: "180", method: "screen" } })] }, "under_minimum");
   await refused({ lines: [line({ design: { front: [], back: [] } })] }, "bad_order");
   await refused({ lines: [line({ design: { front: [{ ...text, x: 900 }], back: [] } })] }, "outside_print_area");
+  const huge = { ...text, x: 140, y: 250, w: 340, h: 480 };
+  await refused({ lines: [line({ design: { front: [], back: [huge] }, options: { quality: "180", method: "embroidery" }, sizes: { M: 20 } })] }, "print_too_big");
   await refused({ lines: [line({ design: { front: [{ ...text, w: NaN }], back: [] } })] }, "bad_order");
   await refused({ lines: [line({ design: { front: [picture], back: [] } })] }, "bad_order");
   await refused({ lines: [line({ names: { layerId: text.id, rows: [{ name: "A", size: "L" }] } })] }, "bad_order");
   assert.deepEqual(Object.keys((await refused({ contact: { ...contact, pin: "012345", phone: "12345" } }, "check_address")).fields!).sort(), ["phone", "pin"]);
   assert.equal((await call("POST", "orders", "{not json")).status, 400);
   assert.equal((await call("POST", "orders", "null")).status, 400);
+});
+
+test("an order can be printed on both sides, right to the edges, and stopped just past them", async () => {
+  const polo = PRODUCTS.find((p) => p.slug === "polo-t-shirt")!;
+  const corner = (side: "front" | "back", out = 0) => {
+    const s = polo.areas[side]!.full!;
+    return { ...text, id: side, x: s.x + 40 - out, y: s.y + s.h - 20, w: 80, h: 40 };
+  };
+  const send = (out: number) => {
+    const lines = [line({ slug: polo.slug, colour: polo.colours[0]!.id, options: { quality: polo.qualities[0]!.id, method: "dtf" }, sizes: { M: 1 }, design: { front: [corner("front")], back: [corner("back", out)] } })];
+    const subtotal = priceCart(lines as never).total;
+    return call("POST", "orders", request({ lines, total: subtotal + deliveryFor(subtotal) }));
+  };
+  assert.ok(corner("front").x < 0, "this corner lies outside the usual print area");
+  const good = await send(0);
+  assert.equal(good.status, 201, JSON.stringify(good.body));
+  const saved = good.body.order.items[0]!.design;
+  assert.deepEqual([saved.front.length, saved.back.length], [1, 1]);
+  assert.equal((await send(5)).body.error, "outside_print_area");
 });
 
 test("splitting one design over two lines cannot be used to lose or gain a quantity price", async () => {
