@@ -29,6 +29,9 @@ export function supabaseDatabase(config: Config): Database {
     setProviderOrder: (number, id) => rpc("set_payment_order", { p_number: number, p_provider_order_id: id }),
     fileUploaded: (number, file, type, bytes) => rpc("mark_file_uploaded", { p_number: number, p_file_id: file, p_type: type, p_bytes: bytes }),
     recordPayment: (number, payment) => rpc("record_payment", { p_number: number, p_payment: payment }),
+    quoteDiscount: (code, subtotal, who, order) => rpc("quote_discount", {
+      p_code: code, p_subtotal: subtotal, ...(who && { p_phone: who.phone, p_email: who.email }), ...(order && { p_order: order }),
+    }),
   };
 }
 

@@ -28,6 +28,7 @@ If the browser closes before step 5, Razorpay's webhook does the same job. Openi
 | Address | Does |
 |---|---|
 | `GET /api/checkout` | Says whether payment is open, and in test mode |
+| `POST /api/discount` | Says what a discount code takes off |
 | `POST /api/orders` | Saves an order, returns it with its private token |
 | `GET /api/orders/:number` | Shows an order |
 | `PUT` or `GET /api/orders/:number/files/:id` | Stores or returns a picture |

@@ -40,10 +40,12 @@ export function Items({ items }: { items: SummaryItem[] }) {
   );
 }
 
-export function Totals({ subtotal, delivery, total }: { subtotal: number; delivery: number; total: number }) {
+type Sums = { subtotal: number; delivery: number; total: number; discount?: number; discountCode?: string | null };
+export function Totals({ subtotal, delivery, total, discount, discountCode }: Sums) {
   return (
     <dl className="space-y-2 tabular-nums">
       <div className="flex justify-between"><dt>Items</dt><dd>{formatPrice(subtotal)}</dd></div>
+      {!!discount && <div className="flex justify-between"><dt>Discount {discountCode}</dt><dd>−{formatPrice(discount)}</dd></div>}
       <div className="flex justify-between"><dt>Delivery</dt><dd>{delivery ? formatPrice(delivery) : "Free"}</dd></div>
       <div className="flex justify-between border-t border-line pt-3 text-lg font-semibold"><dt>Total, GST included</dt><dd>{formatPrice(total)}</dd></div>
     </dl>

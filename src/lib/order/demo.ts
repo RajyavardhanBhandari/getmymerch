@@ -41,12 +41,16 @@ const db: Database = {
   findByProviderOrder: async (id) => Object.values(read().orders).find((o) => o.providerOrderId === id) ?? null,
   setProviderOrder: async (number, id) => change(number, (o) => { o.providerOrderId ??= id; }),
   fileUploaded: async (number, id, type) => change(number, (o) => { for (const f of o.files) if (f.id === id) { f.uploaded = true; f.type = type; } }),
+  quoteDiscount: async (code, subtotal) => (code === DEMO_CODE ? { code, off: Math.floor(subtotal / 1000) * 100 } : { refused: "unknown" }),
   recordPayment: async (number, payment) => change(number, (o) => {
     if (o.status === "paid") return;
     o.paymentProblem = payment.problem;
     if (payment.status === "captured") { o.status = "paid"; o.paidAt = new Date().toISOString(); }
   }),
 };
+
+/** The only code in previews. Real ones are rows in the database, and its own function decides about them. */
+const DEMO_CODE = "TEST10";
 
 const SECRET = "preview-only";
 const files = new Map<string, Blob>();

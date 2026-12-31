@@ -1,6 +1,6 @@
 import { priceCart, type CartLine } from "../src/lib/cart.ts";
 import { getProduct, sidesOf, type PrintArea, type Product } from "../src/lib/catalog.ts";
-import { checkContact, deliveryFor, type OrderFile, type OrderItem, type OrderRequest } from "../src/lib/checkout.ts";
+import { checkContact, cleanCode, deliveryFor, type OrderFile, type OrderItem, type OrderRequest } from "../src/lib/checkout.ts";
 import { boundsOf, designKey, type Design, type Layer } from "../src/lib/design.ts";
 import { MAX_DIRECT_QTY, countPieces, methodsOf, type Sizes } from "../src/lib/pricing.ts";
 import { ApiError } from "./errors.ts";
@@ -104,7 +104,9 @@ function gone(what: string): never {
 
 export type CheckedOrder = {
   requestId: string; contact: OrderRequest["contact"]; items: OrderItem[]; files: OrderFile[];
-  subtotal: number; delivery: number; total: number;
+  subtotal: number; delivery: number;
+  /** What the browser asked for and showed. api.ts settles both. */
+  code: string | null; shownTotal: unknown;
 };
 
 export function checkOrder(raw: unknown): CheckedOrder {
@@ -127,13 +129,11 @@ export function checkOrder(raw: unknown): CheckedOrder {
     if (g.overLimit) throw new ApiError(422, "over_limit", `${g.product.name}: more than ${MAX_DIRECT_QTY} pieces of one design need a quote.`);
     if (g.qty < g.min) throw new ApiError(422, "under_minimum", `${g.product.name}: this print method starts at ${g.min} pieces of one design.`);
   }
-  const delivery = deliveryFor(subtotal);
-  const total = subtotal + delivery;
-  if (body.total !== total) throw new ApiError(409, "price_changed", "The price has changed. Refresh the page to see the new total.", { total });
+  const code = body.discountCode === undefined || body.discountCode === null ? null : cleanCode(str(body.discountCode, 40, "discount code"));
 
   const used = new Set(cart.flatMap((l) => [...l.design.front, ...l.design.back]).flatMap((l) => (l.type === "image" ? [l.artworkId] : [])));
   return {
-    requestId, contact, subtotal, delivery, total,
+    requestId, contact, subtotal, delivery: deliveryFor(subtotal), code, shownTotal: body.total,
     files: [...sent.values()].filter((f) => used.has(f.id)),
     items: lines.map((l) => ({
       slug: l.slug, product: l.product.name, colour: l.colour, colourName: l.product.colours.find((c) => c.id === l.colour)!.name,

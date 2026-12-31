@@ -1,5 +1,5 @@
 import type { CartLine } from "../cart";
-import type { CheckoutState, Contact, OrderFile, OrderRequest, OrderView, PaymentStart } from "../checkout";
+import type { CheckoutState, Contact, Discount, OrderFile, OrderRequest, OrderView, PaymentStart } from "../checkout";
 import type { Artwork } from "../design";
 import { getOriginal } from "../store";
 
@@ -46,6 +46,7 @@ export async function checkoutState(): Promise<CheckoutState> {
   }
 }
 
+export const quoteDiscount = (code: string, subtotal: number) => post<Discount>("/api/discount", { code, subtotal });
 export const createOrder = (request: OrderRequest) => post<{ order: OrderView; token: string }>("/api/orders", request);
 export const startPayment = (key: OrderKey) => post<PaymentStart>(`/api/orders/${key.number}/pay`, {}, as(key));
 export const confirmPayment = async (key: OrderKey, answer: { paymentId?: string; signature?: string } = {}) =>

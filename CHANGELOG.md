@@ -5,6 +5,7 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 ## Unreleased
 
 ### Added
+- Discount codes at checkout, with limits, dates and a minimum. The server and database decide what a code takes off.
 - GitHub runs the types, lint, tests and a full build on every pull request.
 
 ## 0.5.0 (31 December 2026)

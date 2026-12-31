@@ -1,4 +1,4 @@
-import type { OrderFile, OrderItem, OrderStatus, OrderView } from "../src/lib/checkout.ts";
+import type { Contact, DiscountAnswer, OrderFile, OrderItem, OrderStatus, OrderView } from "../src/lib/checkout.ts";
 import type { FileType } from "../src/lib/file-type.ts";
 import type { CheckedOrder } from "./check-order.ts";
 
@@ -12,7 +12,7 @@ export type Order = Omit<OrderView, "files"> & {
   status: OrderStatus;
 };
 
-export type NewOrder = CheckedOrder & { number: string; requestHash: string; test: boolean };
+export type NewOrder = Omit<CheckedOrder, "code" | "shownTotal"> & { discount: number; discountCode: string | null; total: number; number: string; requestHash: string; test: boolean };
 
 export type Payment = {
   id: string; providerOrderId: string; amount: number; currency: string;
@@ -30,6 +30,8 @@ export interface Database {
   fileUploaded(number: string, fileId: string, type: FileType, bytes: number): Promise<Order>;
   /** Saves an attempt. A captured payment of the full amount marks the order as paid, once. */
   recordPayment(number: string, payment: Payment): Promise<Order>;
+  /** `order` is the number or request id of the order being made or paid, which never counts against itself. */
+  quoteDiscount(code: string, subtotal: number, who?: Pick<Contact, "phone" | "email">, order?: string): Promise<DiscountAnswer>;
 }
 
 export interface Files {

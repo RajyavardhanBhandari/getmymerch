@@ -51,6 +51,15 @@ export function checkContact(raw: Partial<Record<keyof Contact, unknown>> | null
 /** Delivery charge in paise. */
 export const deliveryFor = (subtotal: number) => (subtotal >= DELIVERY.freeFrom * 100 ? 0 : DELIVERY.fee * 100);
 
+export type Discount = { code: string; off: number };
+export type DiscountAnswer = Discount | { refused: "unknown" | "ended" | "used_up" | "already_used" | "first_order_only" | "too_small"; minSubtotal?: number };
+
+/** Codes are typed on phones, so case and spaces do not matter. */
+export const cleanCode = (raw: string) => raw.replace(/\s/g, "").toUpperCase();
+
+/** Free delivery goes by the price before the discount, so a code never adds a delivery charge. */
+export const totalOf = (subtotal: number, off = 0) => subtotal - off + deliveryFor(subtotal);
+
 /** A picture used in the order. `original` is false when only the smaller screen copy is left. */
 export type OrderFile = { id: string; name: string; w: number; h: number; original: boolean };
 
@@ -62,6 +71,7 @@ export type OrderRequest = {
   contact: Contact;
   lines: OrderLine[];
   files: OrderFile[];
+  discountCode?: string;
   /** The total the customer saw, in paise. The API refuses the order if its own total differs. */
   total: number;
 };
@@ -85,6 +95,8 @@ export type OrderView = {
   items: OrderItem[];
   files: (OrderFile & { uploaded: boolean })[];
   subtotal: number;
+  discount: number;
+  discountCode: string | null;
   delivery: number;
   total: number;
   /** Why the latest attempt did not go through, in the payment company's words. */
