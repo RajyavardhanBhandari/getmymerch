@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addToCart, priceCart, type CartLine } from "../src/lib/cart.ts";
+import { SAMPLES } from "../src/lib/samples.ts";
 import { PRODUCTS, getProduct, sidesOf } from "../src/lib/catalog.ts";
 import {
   EMPTY_DESIGN, arcOf, artToLayer, boundsOf, designKey, fitLayers, inkFor, keepInside, placeAt, printSizes, qualityOf,
@@ -216,4 +217,8 @@ test("artwork shown on every product lasts one visit, but saved designs and the 
   assert.deepEqual(cleaned.designs[tee.slug]!.front, [words]);
   assert.deepEqual(Object.keys(cleaned.artworks), ["cart"]);
   assert.equal(cleaned.cart[0]!.design.front.length, 1);
+});
+
+test("every product has sample words in a colour it is sold in", () => {
+  for (const p of PRODUCTS) assert.ok(p.colours.some((c) => c.id === SAMPLES[p.slug]?.colour), p.slug);
 });

@@ -10,22 +10,24 @@ import { ProductPreview } from "../ProductPreview";
 const FACES: Record<string, [slug: string, colour: string]> = {
   "T-shirts and polos": ["polo-t-shirt", "sky"],
   "Hoodies and sweatshirts": ["pullover-hoodie", "maroon"],
-  Caps: ["baseball-cap", "black"],
+  "Caps and aprons": ["baseball-cap", "black"],
   Bags: ["cotton-tote-bag", "natural"],
   Drinkware: ["ceramic-mug", "blue"],
   "Desk and stationery": ["hardcover-notebook", "orange"],
   "Badges and keychains": ["metal-keychain", "red"],
+  Tech: ["wireless-charger", "sky"],
+  "Home and gifts": ["cushion", "yellow"],
 };
 
 const FEATURED = [
   "classic-t-shirt", "pullover-hoodie", "ceramic-mug", "baseball-cap",
-  "polo-t-shirt", "cotton-tote-bag", "steel-bottle", "hardcover-notebook",
+  "backpack", "polo-t-shirt", "steel-bottle", "joining-kit",
 ];
 
 export function Categories() {
   return (
     <nav aria-label="Product types" className="wrap pt-10 md:pt-14">
-      <ul data-near className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-7 md:gap-4 md:overflow-visible md:px-0">
+      <ul data-near className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-9 md:gap-4 md:overflow-visible md:px-0">
         {CATEGORIES.map((c) => {
           const [slug, colour] = FACES[c]!;
           return (

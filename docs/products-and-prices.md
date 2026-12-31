@@ -38,15 +38,15 @@ Open `src/lib/price-list.ts` and edit the figures. For example:
 
 | Method | From | Used on |
 |---|---|---|
-| DTF print | 1 piece | Clothing, caps, bags, desk mat |
-| Embroidery | 1 piece | Clothing, caps |
-| Screen print | 25 pieces | Clothing, bags |
-| UV print | 1 piece | Mugs, bottles, stationery, badges, keychains |
-| Laser engraving | 1 piece | Bottles, tumblers, pens, notebooks, keychains, name badges |
+| DTF print | 1 piece | Clothing, hats, aprons, bags, mats, cushion, umbrella |
+| Embroidery | 1 piece | Clothing, hats, aprons, backpack, patch |
+| Screen print | 25 pieces | Clothing, aprons, bags, sipper, umbrella |
+| UV print | 1 piece | Drinkware, stationery, badges, tech, home and gifts |
+| Laser engraving | 1 piece | Steel drinkware, pens, notebooks, keychains, badges, tech, awards |
 
 ## Change a product
 
-Products are in `ITEMS` in `src/lib/catalog.ts`. Colours are defined once in `C` at the top; add one there with its hex value, then list it on any product. No new pictures are needed for a new colour.
+There are 52 products in nine types. They are in `ITEMS` in `src/lib/catalog.ts`. Colours are defined once in `C` at the top; add one there with its hex value, then list it on any product. No new pictures are needed for a new colour.
 
 ## Add a product
 
@@ -55,4 +55,5 @@ Products are in `ITEMS` in `src/lib/catalog.ts`. Colours are defined once in `C`
 3. Set its print area: `w` and `h` in real millimetres, and `cx`, `top` and `scale` to place it on the picture, which is 1000 units wide. `scale` is units per millimetre.
 4. Add its qualities to `QUALITIES` in `price-list.ts` under the same slug.
 5. Optionally add sample words in `samples.ts`, so the card is not blank.
-6. Run `npm test`. It checks the pictures exist and the print area is on the product.
+6. Run `python tools/renders/areas.py` to see every print area drawn over its picture.
+7. Run `npm test`. It checks the pictures exist and the print area is on the product.

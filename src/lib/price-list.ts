@@ -153,4 +153,138 @@ export const QUALITIES: Record<string, Quality[]> = {
     q("pin", "Everyday", undefined, "58 mm with a safety pin", [49, 39, 32, 26, 22]),
     q("magnet", "Premium", undefined, "58 mm with a magnet back", [79, 69, 59, 52, 46]),
   ],
+  "oversized-t-shirt": [
+    q("200", "Everyday", 200, "Soft, with a loose drape", [449, 389, 349, 315, 285]),
+    q("240", "Premium", 240, "Heavy cotton that holds the boxy shape", [549, 489, 439, 399, 365]),
+  ],
+  "long-sleeve-t-shirt": [
+    q("180", "Everyday", 180, "Mid-weight, for regular wear", [429, 379, 339, 305, 275]),
+    q("210", "Premium", 210, "Thicker, holds its shape", [519, 459, 415, 375, 345]),
+  ],
+  "kids-t-shirt": [
+    q("160", "Essential", 160, "Light and soft", [249, 215, 189, 169, 149]),
+    q("180", "Everyday", 180, "Mid-weight, takes many washes", [289, 249, 219, 195, 175]),
+  ],
+  "zip-hoodie": [
+    q("300", "Everyday", 300, "Mid-weight, brushed inside", [999, 929, 859, 799, 749]),
+    q("360", "Premium", 360, "Warm, with a heavier zip", [1249, 1159, 1079, 999, 939]),
+  ],
+  "bucket-hat": [
+    q("twill", "Everyday", undefined, "Cotton twill", [249, 225, 199, 179, 159]),
+    q("reversible", "Premium", undefined, "Two layers, reversible", [349, 315, 285, 259, 239]),
+  ],
+  "knitted-beanie": [
+    q("acrylic", "Everyday", undefined, "Soft acrylic knit", [249, 225, 199, 179, 159]),
+    q("wool", "Premium", undefined, "Wool blend, warmer", [399, 365, 335, 309, 285]),
+  ],
+  "work-apron": [
+    q("220", "Everyday", 220, "Cotton twill, one pocket", [349, 309, 279, 249, 225]),
+    q("300", "Premium", 300, "Heavy canvas with thicker ties", [499, 449, 409, 375, 345]),
+  ],
+  "backpack": [
+    q("day", "Everyday", undefined, "20 litres, one front pocket", [799, 739, 679, 629, 579]),
+    q("work", "Premium", undefined, "26 litres, padded laptop section", [1299, 1199, 1119, 1049, 979]),
+  ],
+  "drawstring-bag": [
+    q("210d", "Essential", undefined, "Light woven polyester", [129, 109, 95, 82, 72]),
+    q("420d", "Everyday", undefined, "Thicker weave, metal eyelets", [179, 155, 139, 125, 112]),
+  ],
+  "laptop-sleeve": [
+    q("3", "Everyday", undefined, "3 mm neoprene", [399, 359, 325, 295, 269]),
+    q("5", "Premium", undefined, "5 mm neoprene with a soft lining", [549, 499, 459, 425, 389]),
+  ],
+  "canvas-pouch": [
+    q("280", "Everyday", 280, "Cotton canvas, unlined", [169, 149, 129, 115, 99]),
+    q("340", "Premium", 340, "Heavy canvas with a lining", [239, 215, 195, 175, 159]),
+  ],
+  "enamel-mug": [
+    q("enamel", "Everyday", undefined, "350 ml, two coats of enamel", [279, 249, 225, 199, 179]),
+  ],
+  "sports-sipper": [
+    q("650", "Everyday", undefined, "650 ml, push-pull cap", [199, 175, 155, 139, 125]),
+    q("insulated", "Premium", undefined, "600 ml, double wall, keeps water cool", [349, 315, 285, 259, 235]),
+  ],
+  "vacuum-flask": [
+    q("500", "Everyday", undefined, "500 ml, double wall steel", [649, 599, 549, 509, 469]),
+    q("750", "Premium", undefined, "750 ml, double wall steel", [849, 789, 729, 679, 629]),
+  ],
+  "spiral-notebook": [
+    q("70", "Everyday", 70, "160 ruled pages", [149, 129, 115, 99, 89]),
+    q("90", "Premium", 90, "200 thicker pages", [219, 195, 175, 159, 145]),
+  ],
+  "pen-stand": [
+    q("steel", "Everyday", undefined, "Powder-coated steel, wooden foot", [249, 219, 195, 175, 159]),
+  ],
+  "desk-calendar": [
+    q("250", "Everyday", 250, "13 matt pages on a card stand", [199, 169, 145, 125, 109]),
+    q("300", "Premium", 300, "13 thicker pages, stiffer stand", [279, 245, 215, 189, 169]),
+  ],
+  "infinity-calendar": [
+    q("wood", "Everyday", undefined, "Painted wood blocks", [449, 409, 369, 335, 305]),
+  ],
+  "mouse-pad": [
+    q("3", "Everyday", undefined, "3 mm rubber base", [149, 129, 109, 95, 85]),
+    q("5", "Premium", undefined, "5 mm base with a softer feel", [219, 195, 175, 155, 139]),
+  ],
+  "id-card-holder": [
+    q("standard", "Everyday", undefined, "Rigid holder, plain lanyard, printed card", [99, 85, 69, 59, 49]),
+  ],
+  "fridge-magnet": [
+    q("flexi", "Essential", undefined, "Thin flexible magnet", [59, 49, 39, 32, 27]),
+    q("domed", "Everyday", undefined, "Domed glossy face, stronger hold", [89, 75, 65, 55, 48]),
+  ],
+  "bottle-opener": [
+    q("steel", "Everyday", undefined, "Stainless steel with a coloured face", [149, 129, 115, 99, 89]),
+  ],
+  "luggage-tag": [
+    q("pu", "Everyday", undefined, "Faux leather with a name card", [149, 129, 115, 99, 89]),
+    q("leather", "Premium", undefined, "Real leather, ages well", [299, 269, 245, 225, 205]),
+  ],
+  "embroidered-patch": [
+    q("iron", "Everyday", undefined, "Twill base, iron-on back", [79, 65, 55, 45, 39]),
+  ],
+  "sticker-pack": [
+    q("vinyl", "Everyday", undefined, "10 glossy vinyl stickers", [99, 85, 69, 59, 49]),
+    q("holo", "Premium", undefined, "10 stickers with a holographic finish", [159, 139, 119, 105, 95]),
+  ],
+  "power-bank": [
+    q("5000", "Essential", undefined, "5,000 mAh", [699, 649, 599, 559, 519]),
+    q("10000", "Everyday", undefined, "10,000 mAh", [999, 929, 869, 819, 769]),
+  ],
+  "usb-drive": [
+    q("16", "Essential", undefined, "16 GB", [329, 299, 269, 245, 225]),
+    q("32", "Everyday", undefined, "32 GB", [399, 365, 335, 309, 285]),
+    q("64", "Premium", undefined, "64 GB", [549, 509, 469, 439, 409]),
+  ],
+  "wireless-charger": [
+    q("10", "Everyday", undefined, "10 W, USB-C cable", [599, 549, 499, 459, 425]),
+    q("15", "Premium", undefined, "15 W, metal body", [849, 789, 729, 679, 629]),
+  ],
+  "phone-stand": [
+    q("alu", "Everyday", undefined, "Coated aluminium, rubber feet", [299, 269, 239, 215, 195]),
+  ],
+  "joining-kit": [
+    q("starter", "Everyday", undefined, "Box, bottle, mug, notebook and pen", [1199, 1129, 1059, 999, 939]),
+    q("plus", "Premium", undefined, "The same, plus a T-shirt and a cap", [1699, 1599, 1499, 1419, 1339]),
+  ],
+  "cushion": [
+    q("poly", "Everyday", undefined, "40 × 40 cm with filler", [299, 269, 239, 215, 195]),
+    q("linen", "Premium", undefined, "Linen blend cover, fuller filler", [449, 409, 369, 339, 309]),
+  ],
+  "framed-print": [
+    q("a4", "Everyday", undefined, "Black wood frame with a clear front", [449, 409, 369, 335, 305]),
+  ],
+  "hanging-poster": [
+    q("200", "Everyday", 200, "Matt paper with wooden bars", [349, 309, 279, 249, 225]),
+  ],
+  "wall-clock": [
+    q("28", "Everyday", undefined, "28 cm, silent movement", [499, 449, 409, 375, 345]),
+  ],
+  "umbrella": [
+    q("manual", "Everyday", undefined, "Steel frame, opens by hand", [499, 449, 409, 375, 345]),
+    q("auto", "Premium", undefined, "Fibreglass ribs, opens at a button", [749, 689, 639, 595, 549]),
+  ],
+  "award-disc": [
+    q("disc", "Everyday", undefined, "Metal ring on a black base, gift box", [599, 549, 499, 459, 425]),
+  ],
 };

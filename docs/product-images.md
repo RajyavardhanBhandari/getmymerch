@@ -39,7 +39,9 @@ Clothing uses 4 to 5 GB of memory each. Run no more than two at once on a 16 GB 
 | `cloth.py`, `sims.py` | Cut flat patterns, sew them around a body and let the cloth settle |
 | `details.py` | Fabric texture, stitching, collars, cords |
 | `make.py` | Renders clothing, and turns renders into mask and shade |
-| `goods.py` | Models and renders everything that is not clothing |
+| `goods.py` | Models and renders the first twelve goods, and holds the shared shapes |
+| `goods2.py` | Models and renders the other goods: bags, tech, home and more drinkware |
+| `areas.py` | Draws every print area over its picture, to check a new product |
 | `scenes.py` | The large homepage pictures |
 | `export.py` | Shrinks and saves everything for the site |
 

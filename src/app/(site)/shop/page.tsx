@@ -4,7 +4,7 @@ import { ShopView } from "@/components/ShopView";
 
 export const metadata: Metadata = {
   title: "Shop custom products",
-  description: "Custom T-shirts, polos, hoodies, sweatshirts, caps and tote bags, with prices for one piece or many.",
+  description: "Custom clothing, bags, drinkware, stationery, tech and gifts, with prices for one piece or many.",
 };
 
 export default function Route() {
