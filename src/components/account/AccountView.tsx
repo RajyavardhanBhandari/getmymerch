@@ -108,8 +108,9 @@ function DesignCard({ design, onGone }: { design: SavedDesign; onGone: () => voi
   return (
     <li ref={ref} className="min-w-0">
       <button type="button" disabled={busy || !product} onClick={open} className="block w-full text-left">
-        <span className="block rounded-panel bg-soft p-2">
+        <span className="relative block rounded-panel bg-soft p-2">
           {product && near ? <ProductPreview small method={design.options.method} product={product} colour={getColour(product, design.colour).id} side={side} layers={design.design[side]} className="aspect-square w-full" label={`${design.name}, ${product.name}`} /> : <span className="block aspect-square" />}
+          {product && near && side === "front" && design.design.back.length > 0 && <ProductPreview small method={design.options.method} product={product} colour={getColour(product, design.colour).id} side="back" layers={design.design.back} className="absolute right-1.5 bottom-1.5 size-2/5 rounded-control border border-line bg-white p-0.5" label="Its back" />}
         </span>
         <span className="mt-2 block truncate font-semibold">{design.name}</span>
       </button>
@@ -138,10 +139,9 @@ function OrderRow({ order, token }: { order: OrderView; token: string }) {
     <li ref={ref} className="grid gap-5 border-b border-line py-6 md:grid-cols-[1fr_auto] md:items-center">
       <div className="flex min-w-0 gap-4">
         <div className="flex shrink-0 gap-2">
-          {order.items.slice(0, 2).map((item, i) => {
+          {order.items.flatMap((item) => (["front", "back"] as const).filter((side) => item.design[side].length).map((side) => ({ item, side }))).slice(0, 2).map(({ item, side }, i) => {
             const product = getProduct(item.slug);
-            const side = item.design.front.length ? "front" : "back";
-            return <span key={i} className={`block size-20 rounded-control bg-soft p-1 ${i ? "max-sm:hidden" : ""}`}>{product && near && <ProductPreview small method={item.options.method} product={product} colour={item.colour} side={side} layers={item.design[side]} className="size-full" label={item.product} />}</span>;
+            return <span key={i} className="block size-16 rounded-control bg-soft p-1 sm:size-20">{product && near && <ProductPreview small method={item.options.method} product={product} colour={item.colour} side={side} layers={item.design[side]} className="size-full" label={`${item.product}, ${side}`} />}</span>;
           })}
         </div>
         <div className="min-w-0">
