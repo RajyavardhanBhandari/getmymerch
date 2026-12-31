@@ -8,6 +8,8 @@ next-env.d.ts
 !.env.example
 # Copied from brand/assets by scripts/copy-brand-assets.mjs
 public/brand/
+# Copied from node_modules by the same script
+public/vendor/
 # Working files of tools/renders
 tools/renders/out/
 tools/renders/*.npz
