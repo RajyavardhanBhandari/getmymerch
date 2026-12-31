@@ -3,16 +3,19 @@ from cloth import reset; from details import *; from rend import *
 RES=int(os.environ.get('RES',700)); SPP=int(os.environ.get('SPP',24))
 m2=lambda P:np.array(P)*[-1,1]
 def garment(kind):
-    g=Garment(kind+'.npz'); long=kind in('sweat','hoodie'); T={}
+    zipped=kind=='ziphoodie'; kind='hoodie' if zipped else kind
+    g=Garment(kind+'.npz'); long=kind in('sweat','hoodie'); T={}; sleeves=long or kind=='longsleeve'
     from tee_sim import tee_segs
     for p in [n for n in g.names]:
         t=Tex(hash(p)%99,weave=.03 if not long else .045,wrinkle=.55 if not long else .7); T[p]=t
         if p in 'fb':
-            tip,pit=((.225,-.045),(.282,-.405)) if long else ((.215,-.04),(.262,-.30))
+            tip,pit=((.225,-.045),(.282,-.405)) if sleeves else ((.250,-.052),(.305,-.355)) if kind=='oversized' else ((.215,-.04),(.262,-.30))
             arm=np.array([tip,(tip[0]-.012,-.13),(tip[0]-.004,-.21),(pit[0],pit[1]+.02)]); arm=loop_smooth(arm,40,False,10)[0]
             for a in (arm,m2(arm)): t.seam(a)
             if long:
                 t.rib(g.seg(p,'hem'),62); [t.rib(g.seg(p,c),62) for c in('cuffL','cuffR')]
+            elif sleeves:
+                t.stitch(g.seg(p,'hem'),[19,24]); [t.rib(g.seg(p,c),45) for c in('cuffL','cuffR')]
             else:
                 t.stitch(g.seg(p,'hem'),[19,24]); [t.stitch(g.seg(p,c),[17,22]) for c in('cuffL','cuffR')]
             t.stitch(g.seg(p,'neck'),[5],depth=.4)
@@ -30,15 +33,15 @@ def garment(kind):
     s_=np.zeros_like(g.X); n_=np.zeros(len(g.X)); np.add.at(s_,g.R,g.X); np.add.at(n_,g.R,1); g.X=(s_/np.maximum(n_,1)[:,None])[g.R]
     g.build(mats)
     rib=fabric('rib',None,ribpitch=3.0)
-    if kind in('tee','sweat'):
+    if kind in('tee','sweat','oversized','longsleeve','kids'):
         D=g.cont(ids); D=loop_smooth(D,len(D),True,40)[0] if 0 else D
         for _ in range(60): D=.5*D+.25*(np.roll(D,1,0)+np.roll(D,-1,0))
-        D/=np.linalg.norm(D,axis=1)[:,None]; w=.019 if kind=='tee' else .026
+        D/=np.linalg.norm(D,axis=1)[:,None]; w=.026 if kind=='sweat' else .023 if kind=='oversized' else .019
         both=np.c_[P,D]; both,_=loop_smooth(both,220,True,4); P2,D2=both[:,:3],both[:,3:]; c=P2.mean(0); out=(P2-c)*[1,1,0]; out/=np.linalg.norm(out,axis=1)[:,None]
         rows=[P2+D2*w*t+out*(.0014-.004*max(t,0)**2) for t in np.linspace(-.22,1,9)]
         grid('collar',rows,rib,closed=True,solid_t=.0028)
     if kind=='polo': polo(g,P,ids,mats,rib)
-    if kind=='hoodie': hoodie(g,mats,T)
+    if kind=='hoodie': hoodie(g,mats,T,zipped)
     return g
 def polo(g,P,ids,mats,rib):
     knit=fabric('knit',None,ribpitch=1.6)
@@ -76,11 +79,29 @@ def polo(g,P,ids,mats,rib):
         for dx in(-.0013,.0013):
             for dz in(-.0013,.0013):
                 bpy.ops.mesh.primitive_cylinder_add(radius=.0006,depth=.003,vertices=12,location=(q[0]+dx,q[1]-.0002,q[2]+dz),rotation=(math.pi/2,0,0)); bpy.context.object.data.materials.append(solid('hole',(.25,.25,.25)))
-def hoodie(g,mats,T):
-    k=[(-.095,-.395),(.095,-.395),(.150,-.500),(.150,-.612),(-.150,-.612),(-.150,-.500)]
-    t=T['f'] if False else Tex(11,weave=.045,wrinkle=.6); c=np.array(k+k[:1])
-    for a,b in((0,1),(1,2),(5,0),(2,3),(4,5)): t.stitch(np.array([k[a],k[b]]),[3,9] if (a,b) in((1,2),(5,0)) else [3],depth=.7)
-    g.patch('pocket',k,fabric('pocket',t,sheen=.3),off=.0048,step=.008,th=.0032)
+def zipper(g):
+    z=np.linspace(-.112,-.700,90); teeth=solid('teeth',(.62,.62,.64),.3,1); tape=Tex(17,weave=.03,wrinkle=.2)
+    for s in(-1,1):
+        q=[(s*.0045,-.712),(s*.017,-.712),(s*.017,-.116),(s*.0045,-.112)]; q=q if s>0 else q[::-1]; tape.stitch(np.array([(s*.013,-.712),(s*.013,-.116)]),[0],depth=.6)
+        g.patch('tape%d'%s,q,fabric('tape%d'%s,tape),off=.0030,step=.006)
+    P=g.lift(np.c_[np.zeros(90),z],'f',.0042); P=P[~np.isnan(P).any(1)]; tube('bed',P,.0030,solid('bed',(.05,.05,.055),.8))
+    d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; n=int(d[-1]/.0026); t=np.linspace(0,d[-1],n); Q=np.c_[[np.interp(t,d,P[:,k]) for k in range(3)]].T
+    V=[];F=[]
+    for i,q in enumerate(Q):
+        x=.0010*(1 if i%2 else -1); b=len(V); V+=[(q[0]+x+a*.0024,q[1]-.0020+c*.0016,q[2]+e*.0008) for a in(-1,1) for c in(-1,1) for e in(-1,1)]; F+=[tuple(b+k for k in f) for f in((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3))]
+    me=bpy.data.meshes.new('teeth'); me.from_pydata([tuple(map(float,v)) for v in V],[],F); me.materials.append(teeth); o=bpy.data.objects.new('teeth',me); bpy.context.collection.objects.link(o)
+    q=P[3]; tube('pull',np.array([q+(0,-.005,0),q+(0,-.007,-.012),q+(0,-.0065,-.030)]),.0028,teeth)
+def hoodie(g,mats,T,zipped=False):
+    if zipped:
+        for s in(-1,1):
+            k=[(s*.026,-.395),(s*.095,-.395),(s*.150,-.500),(s*.150,-.612),(s*.026,-.612)]; k=k if s>0 else k[::-1]; t=Tex(11+s,weave=.045,wrinkle=.6); t.stitch(np.array(k+k[:1]),[3],depth=.7); t.stitch(np.array([(s*.095,-.395),(s*.150,-.500)]),[9],depth=.7)
+            g.patch('pocket%d'%s,k,fabric('pocket%d'%s,t,sheen=.3),off=.0048,step=.008,th=.0032)
+        zipper(g)
+    else:
+        k=[(-.095,-.395),(.095,-.395),(.150,-.500),(.150,-.612),(-.150,-.612),(-.150,-.500)]
+        t=T['f'] if False else Tex(11,weave=.045,wrinkle=.6); c=np.array(k+k[:1])
+        for a,b in((0,1),(1,2),(5,0),(2,3),(4,5)): t.stitch(np.array([k[a],k[b]]),[3,9] if (a,b) in((1,2),(5,0)) else [3],depth=.7)
+        g.patch('pocket',k,fabric('pocket',t,sheen=.3),off=.0048,step=.008,th=.0032)
     cord=solid('cord',(.80,.80,.78),.8); met=solid('metal',(.6,.6,.62),.25,1)
     for s in(-1,1):
         z=np.linspace(-.138,-.330,16); x=s*(.040+.010*np.sin((z+.138)*9)); pts=g.lift(np.c_[x,z],'f',.0052); pts=pts[~np.isnan(pts).any(1)]
@@ -130,7 +151,7 @@ def test(tag,colors):
     for c in colors:
         C=np.array([int(c[i:i+2],16) for i in(1,3,5)])/255.; bg=np.array([.957,.957,.961]); x=bg*(1-mk[...,None])+C*mk[...,None]; a=ov[...,3:]; O.append(x*(1-a)+ov[...,:3]*a)
     Image.fromarray((np.hstack(O)*255).astype('u1')).save(f'out/{tag}-test.png')
-VIEW={'tee':((0,0,-.325),.79),'polo':((0,0,-.315),.79),'sweat':((0,0,-.345),1.14),'hoodie':((0,0,-.235),1.14)}
+VIEW={'tee':((0,0,-.325),.79),'polo':((0,0,-.315),.79),'sweat':((0,0,-.345),1.14),'hoodie':((0,0,-.235),1.14),'ziphoodie':((0,0,-.235),1.14),'oversized':((0,0,-.34),.90),'longsleeve':((0,0,-.345),1.14),'kids':((0,0,-.27),.70)}
 if __name__=='__main__':
     os.makedirs('out',exist_ok=True); kind=sys.argv[1]; sides=sys.argv[2] if len(sys.argv)>2 else 'fb'
     for sd in sides:

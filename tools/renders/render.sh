@@ -7,8 +7,10 @@ PY="${PY:-python3}"
 mkdir -p out
 for name in "$@"; do
   case $name in
-    tee|polo|sweat|hoodie) [ -f "$name.npz" ] || "$PY" sims.py "$name"; "$PY" make.py "$name" fb ;;
+    tee|polo|sweat|hoodie|oversized|longsleeve|kids) [ -f "$name.npz" ] || "$PY" sims.py "$name"; "$PY" make.py "$name" fb ;;
+    ziphoodie) [ -f hoodie.npz ] || "$PY" sims.py hoodie; "$PY" make.py ziphoodie fb ;;
     flatlay|rail|desk) RES=1600 SPP=48 "$PY" scenes.py "$name" ;;
-    *) "$PY" goods.py "$name" ;;
+    mug|bottle|notebook|pen|keychain|badge|cap|tumbler|button|coaster|deskmat|tote) "$PY" goods.py "$name" ;;
+    *) "$PY" goods2.py "$name" ;;
   esac
 done

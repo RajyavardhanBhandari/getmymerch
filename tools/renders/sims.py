@@ -24,8 +24,24 @@ def long_segs(neck,L=.715,cw=.278):
      'sideR':[(pit[0],-.405),(cw,-.52),(cw,-L+.07),(cw*.90,-L)],'hem':bez((cw*.90,-L),(.1,-L-.006),(-.1,-L-.006),(-cw*.90,-L),30)}
     s['sideL']=[m(p) for p in s['sideR'][::-1]]; s['underL']=[m(p) for p in und[::-1]]; s['cuffL']=[m(si),m(so)]; s['topL']=[m(p) for p in top[::-1]]
     return s
+def short_segs(neck,cw,L,sl,sh,pit,tip):
+    n=(.088,0); py=pit[1]-.055
+    top=np.r_[[n],bez((.10,-.004),(.15,-.018),(.18,-.022),tip,10),bez(tip,(tip[0]+.055,tip[1]-.025),(sl[0]-.065,sl[1]+.075),sl,16)]
+    und=np.r_[bez(sh,(pit[0]+.023,sh[1]+.028),(pit[0],pit[1]-.025),(pit[0],py),10)]
+    s={'neck':bez(m(n),(-.075,-neck),(.075,-neck),n,40),'topR':top,'cuffR':[sl,sh],'underR':und,'sideR':[(pit[0],py),(cw*.992,(py-L)/2),(cw,-L)],'hem':bez((cw,-L),(.1,-L-.008),(-.1,-L-.008),(-cw,-L),30)}
+    s['sideL']=[m(p) for p in s['sideR'][::-1]]; s['underL']=[m(p) for p in und[::-1]]; s['cuffL']=[m(sh),m(sl)]; s['topL']=[m(p) for p in top[::-1]]; return s
+SHORT={'oversized':dict(cw=.305,L=.735,sl=(.450,-.262),sh=(.342,-.372),pit=(.305,-.300),tip=(.250,-.052)),'kids':dict(cw=.252,L=.575,sl=(.372,-.185),sh=(.288,-.283),pit=(.252,-.225),tip=(.212,-.040))}
 reset()
-if which in('tee','polo'):
+if which in SHORT:
+    body(); st=.0115; f=panel(short_segs(.120,**SHORT[which]),st,1); b=panel(short_segs(.035,**SHORT[which]),st,2)
+    S=[(('f',f[2][k]),('b',b[2][k])) for k in SE]
+    r=sew({'f':f,'b':b},S,{'f':Y(-.17),'b':Y(.17)},frames=66,bend=.45 if which=='oversized' else .25,stiff=14,mass=.18)
+    P={'f':f,'b':b}
+elif which=='longsleeve':
+    body(54,True); st=.0125; f=panel(long_segs(.118,L=.70,cw=.268),st,1); b=panel(long_segs(.035,L=.70,cw=.268),st,2); P={'f':f,'b':b}
+    S=[(('f',f[2][k]),('b',b[2][k])) for k in SE]; YY=lambda sg:(lambda P:np.c_[P[:,0],sg*(.062+(.15-.062)*(1-np.clip((np.abs(P[:,0])-.17)/.13,0,1))),P[:,1]+.012])
+    r=sew(P,S,{'f':YY(-1),'b':YY(1)},frames=72,bend=.6,stiff=15,mass=.2,sew_force=4)
+elif which in('tee','polo'):
     body(); st=.0115; f=panel(tee_segs(.120 if which=='tee' else .105),st,1); b=panel(tee_segs(.035),st,2)
     S=[(('f',f[2][k]),('b',b[2][k])) for k in SE]
     r=sew({'f':f,'b':b},S,{'f':Y(-.17),'b':Y(.17)},frames=66,bend=.25,stiff=14,mass=.16)
