@@ -4,6 +4,9 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+### Added
+- GitHub runs the types, lint, tests and a full build on every pull request.
+
 ## 0.5.0 (31 December 2026)
 
 ### Added

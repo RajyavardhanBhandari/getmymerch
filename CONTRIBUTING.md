@@ -18,6 +18,8 @@ Before pushing:
 npm test && npm run typecheck && npm run lint
 ```
 
+GitHub runs the same checks and a full build on every pull request (`.github/workflows/check.yml`). Merge only when they pass.
+
 ## Versions
 
 Versions are `MAJOR.MINOR.PATCH`:
