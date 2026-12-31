@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CATEGORIES, PRODUCTS, categoryAnchor, getProduct } from "@/lib/catalog";
 import { SAMPLES } from "@/lib/samples";
-import { useStore } from "@/lib/store";
+import { update, useStore } from "@/lib/store";
 import { ProductCard } from "../ProductCard";
 import { ProductPreview } from "../ProductPreview";
 
@@ -55,7 +55,10 @@ export function Range() {
             {art ? "This is what you added. Open any product to change its size and place." : "These are sample designs. Add yours above and it appears on every product."}
           </p>
         </div>
-        <Link href="/shop/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">See all {PRODUCTS.length} products</Link>
+        <div className="flex flex-wrap gap-x-6">
+          {art && <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={() => update(() => ({ art: null }))}>Remove it from all</button>}
+          <Link href="/shop/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">See all {PRODUCTS.length} products</Link>
+        </div>
       </div>
       <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:mt-10 md:grid-cols-4 md:gap-x-5 md:gap-y-12">
         {FEATURED.map((slug) => (

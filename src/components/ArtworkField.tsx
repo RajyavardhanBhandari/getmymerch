@@ -82,8 +82,8 @@ export function ArtworkField({ upload }: { upload: ReturnType<typeof useUpload> 
       {art?.type === "image" ? (
         <div className="flex min-h-12 items-center gap-3 rounded-control border border-ink/30 bg-white py-1 pr-1 pl-3.5">
           <span className="min-w-0 flex-1 truncate font-medium">{artworks[art.artworkId]?.name ?? "Your artwork"}</span>
-          <button type="button" className="grid size-10 place-items-center rounded-control hover:bg-soft" aria-label="Remove artwork" onClick={() => update(() => ({ art: null }))}>
-            <X size={20} aria-hidden />
+          <button type="button" className="inline-flex min-h-10 items-center gap-1.5 rounded-control px-3 font-semibold hover:bg-soft" onClick={() => update(() => ({ art: null }))}>
+            <X size={18} aria-hidden /> Remove
           </button>
         </div>
       ) : (

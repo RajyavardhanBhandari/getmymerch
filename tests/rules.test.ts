@@ -11,6 +11,7 @@ import { METHODS } from "../src/lib/price-list.ts";
 import { nextBreak, priceBands, unitPrice, type Options } from "../src/lib/pricing.ts";
 import { progressOf } from "../src/lib/motion.ts";
 import { reviewsToShow } from "../src/lib/reviews.ts";
+import { fromOlder, toSave } from "../src/lib/saved.ts";
 import { TURN_FRAMES, frameAt, loadOrder } from "../src/lib/turn.ts";
 
 const tee = getProduct("classic-t-shirt")!;
@@ -195,4 +196,24 @@ test("scroll progress runs from 0 to 1", () => {
   assert.equal(progressOf("pin", -1200, 2000, 800), 1);
   assert.equal(progressOf(undefined, 800, 400, 800), 0);
   assert.equal(progressOf(undefined, -400, 400, 800), 1);
+});
+
+test("artwork shown on every product lasts one visit, but saved designs and the cart keep theirs", () => {
+  const image = (id: string): Layer => ({ id: `l-${id}`, type: "image", artworkId: id, x: 0, y: 0, w: 50, h: 50, rotation: 0, removeBg: false });
+  const file = (id: string): Artwork => ({ id, name: id, src: "", w: 500, h: 500, vector: false });
+  const words = oneSide.front[0]!;
+  const state = {
+    art: { type: "image" as const, artworkId: "shop", removeBg: false, aspect: 1 },
+    artworks: { shop: file("shop"), studio: file("studio"), cart: file("cart") },
+    designs: { [tee.slug]: { ...EMPTY_DESIGN, front: [image("studio"), words] } },
+    cart: [line({ design: { ...EMPTY_DESIGN, front: [image("cart")] } })],
+  };
+  const kept = toSave(state);
+  assert.ok(!("art" in kept));
+  assert.deepEqual(Object.keys(kept.artworks).sort(), ["cart", "studio"]);
+  const cleaned = fromOlder(state);
+  assert.ok(!("art" in cleaned));
+  assert.deepEqual(cleaned.designs[tee.slug]!.front, [words]);
+  assert.deepEqual(Object.keys(cleaned.artworks), ["cart"]);
+  assert.equal(cleaned.cart[0]!.design.front.length, 1);
 });

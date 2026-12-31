@@ -52,6 +52,8 @@ docs/                    These pages
 
 Designs, artwork, chosen colours and the cart are saved in the visitor's browser (IndexedDB, database `getmymerch`). Uploaded files are kept in their original quality for the future print file. **Nothing is sent to a server.** Clearing browser data deletes it.
 
+Artwork added on the homepage or in the shop is different: it shows on every product for that visit only and is not saved. A new visit starts with the sample designs. `saved.ts` decides what is kept.
+
 Prices in the browser are for display. A future orders API must work out every total again from its own price list. `pricing.ts` has no browser code, so the API can use the same file.
 
 ## Not built yet

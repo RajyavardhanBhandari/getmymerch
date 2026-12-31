@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { CartLine } from "./cart";
 import type { Art, Artwork, Design } from "./design";
 import type { Options } from "./pricing";
+import { fromOlder, toSave } from "./saved";
 
 // Everything a guest makes stays in this browser (IndexedDB, because artwork is too
 // large for localStorage). Nothing is uploaded until accounts and orders exist.
@@ -11,6 +12,7 @@ import type { Options } from "./pricing";
 type State = {
   /** False until saved work has been read back. */
   ready: boolean;
+  /** Shown on every product during this visit. Not saved. */
   art: Art | null;
   artworks: Record<string, Artwork>;
   designs: Record<string, Design>;
@@ -58,8 +60,18 @@ async function dropUnusedOriginals() {
 
 async function load(first = false) {
   try {
-    const saved = await run("state", "readonly", (s) => s.get("v1"));
-    state = { ...EMPTY, ...(saved as Partial<State> | undefined), ready: true };
+    let saved = (await run("state", "readonly", (s) => s.get("v2"))) as Partial<State> | undefined;
+    if (!saved) {
+      const old = (await run("state", "readonly", (s) => s.get("v1"))) as Partial<State> | undefined;
+      if (old) {
+        saved = fromOlder({ ...EMPTY, ...old });
+        await run("state", "readwrite", (s) => s.put(saved, "v2"));
+        await run("state", "readwrite", (s) => s.delete("v1"));
+      }
+    }
+    // Artwork on show in this tab stays while saved work is read again.
+    const { art, artworks } = state;
+    state = { ...EMPTY, ...saved, art, artworks: { ...saved?.artworks, ...(art?.type === "image" && artworks[art.artworkId] && { [art.artworkId]: artworks[art.artworkId]! }) }, ready: true };
     if (first) void dropUnusedOriginals().catch(() => undefined);
   } catch {
     // Private windows can refuse storage. The shop still works for this visit.
@@ -72,15 +84,8 @@ async function save() {
   saveTimer = undefined;
   const { ready: _ready, ...rest } = state;
   void _ready;
-  // Keep only artwork that something still uses.
-  const used = new Set<string>();
-  if (rest.art?.type === "image") used.add(rest.art.artworkId);
-  for (const design of [...Object.values(rest.designs), ...rest.cart.map((l) => l.design)])
-    for (const layer of [...design.front, ...design.back])
-      if (layer.type === "image") used.add(layer.artworkId);
-  const artworks = Object.fromEntries(Object.entries(rest.artworks).filter(([id]) => used.has(id)));
   try {
-    await run("state", "readwrite", (s) => s.put({ ...rest, artworks }, "v1"));
+    await run("state", "readwrite", (s) => s.put(toSave(rest), "v2"));
     channel?.postMessage("saved");
   } catch {
     // Storage is full or blocked; the current visit carries on.
