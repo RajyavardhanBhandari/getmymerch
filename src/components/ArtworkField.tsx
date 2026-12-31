@@ -3,9 +3,10 @@
 import { ImageUp, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { Art, Artwork } from "@/lib/design";
-import { ACCEPTED, UploadError, readArtwork } from "@/lib/images";
+import { ACCEPTED, readArtwork } from "@/lib/images";
 import { addArtwork, update, useStore } from "@/lib/store";
 import { textAspect } from "@/lib/text";
+import { UploadError } from "@/lib/upload-error";
 
 export function useUpload(onAdded: (artwork: Artwork) => void) {
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function useUpload(onAdded: (artwork: Artwork) => void) {
 export const artFromUpload = (artwork: Artwork): Art => ({
   type: "image",
   artworkId: artwork.id,
-  removeBg: false,
+  removeBg: !!artwork.srcNoBg,
   aspect: artwork.w / artwork.h,
 });
 

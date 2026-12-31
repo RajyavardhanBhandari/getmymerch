@@ -1,4 +1,5 @@
 import type { PrintArea, Product, Side } from "./catalog.ts";
+import type { Backdrop } from "./pixels.ts";
 import { SMALL_PRINT_CM2, type PrintSize } from "./price-list.ts";
 import type { Options } from "./pricing.ts";
 
@@ -56,6 +57,15 @@ export type Artwork = {
   w: number;
   h: number;
   vector: boolean;
+  /** Share of the pixels that carry real detail. Left out when the file is sharp. */
+  sharp?: number;
+  /** What lies behind the artwork. */
+  backdrop?: Backdrop;
+  /** The page used, and how many the PDF has. */
+  page?: number;
+  pages?: number;
+  /** The photo this was cut out of, and which part of it was kept, as shares of its size. */
+  cutFrom?: { id: string; x: number; y: number; w: number; h: number };
 };
 
 export const newId = () => crypto.randomUUID();
@@ -157,9 +167,12 @@ export function artToLayer(art: Art, area: PrintArea, preset: Preset = "centre")
   return { id: newId(), ...content, ...placeAt(area, aspect, preset) };
 }
 
+/** Pixels across that carry real detail. A blurry picture has fewer than its size suggests. */
+const detail = (artwork: Artwork) => artwork.w * (artwork.sharp ?? 1);
+
 /** Resolution of the original file at its printed size. */
 export function printDpi(layer: Placement, artwork: Artwork) {
-  return Math.floor(artwork.w / (layer.w / 25.4));
+  return Math.floor(detail(artwork) / (layer.w / 25.4));
 }
 
 export type FileQuality = "vector" | "great" | "soft" | "low";
@@ -171,7 +184,22 @@ export function qualityOf(layer: Placement, artwork: Artwork): FileQuality {
 }
 
 /** Largest width, in mm, that still prints at the given resolution. */
-export const maxWidthAt = (artwork: Artwork, dpi: number) => Math.floor((artwork.w / dpi) * 25.4);
+export const maxWidthAt = (artwork: Artwork, dpi: number) => Math.floor((detail(artwork) / dpi) * 25.4);
+
+/** Swaps a photo for the subject cut out of it, or back, without moving the subject. */
+export function swapCut(layer: ImageLayer, to: Artwork, part: NonNullable<Artwork["cutFrom"]>, back: boolean): ImageLayer {
+  const w = back ? layer.w / part.w : layer.w * part.w;
+  const h = back ? layer.h / part.h : layer.h * part.h;
+  const [fullW, fullH] = back ? [w, h] : [layer.w, layer.h];
+  const dx = (part.x + part.w / 2 - 0.5) * fullW * (back ? -1 : 1);
+  const dy = (part.y + part.h / 2 - 0.5) * fullH * (back ? -1 : 1);
+  const a = (layer.rotation * Math.PI) / 180;
+  return {
+    ...layer, artworkId: to.id, removeBg: false, w, h,
+    x: layer.x + dx * Math.cos(a) - dy * Math.sin(a),
+    y: layer.y + dx * Math.sin(a) + dy * Math.cos(a),
+  };
+}
 
 /** Print size class of each printed side, from the box around everything on that side. */
 export function printSizes(design: Design): PrintSize[] {

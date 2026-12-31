@@ -16,6 +16,8 @@ const picturesIn = (designs: Design[]) =>
 export function toSave<T extends Kept & { art: Art | null }>({ art: _art, ...rest }: T) {
   void _art;
   const used = picturesIn([...Object.values(rest.designs), ...rest.cart.map((l) => l.design)]);
+  // Keep the photo behind a cut-out too, so its background can still come back.
+  for (const id of [...used]) { const from = rest.artworks[id]?.cutFrom; if (from) used.add(from.id); }
   return { ...rest, artworks: Object.fromEntries(Object.entries(rest.artworks).filter(([id]) => used.has(id))) };
 }
 

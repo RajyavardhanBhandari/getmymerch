@@ -5,9 +5,11 @@ import { addToCart, priceCart, type CartLine } from "../src/lib/cart.ts";
 import { SAMPLES } from "../src/lib/samples.ts";
 import { PRODUCTS, getProduct, sidesOf } from "../src/lib/catalog.ts";
 import {
-  EMPTY_DESIGN, arcOf, artToLayer, boundsOf, designKey, fitLayers, inkFor, keepInside, placeAt, printSizes, qualityOf,
-  type Artwork, type Design, type Layer,
+  EMPTY_DESIGN, arcOf, artToLayer, boundsOf, designKey, fitLayers, inkFor, keepInside, placeAt, printSizes, qualityOf, swapCut,
+  type Artwork, type Design, type ImageLayer, type Layer,
 } from "../src/lib/design.ts";
+import { fileType } from "../src/lib/file-type.ts";
+import { backdropOf, edgeWidths, inkBox, refineMask, sharpness } from "../src/lib/pixels.ts";
 import { METHODS } from "../src/lib/price-list.ts";
 import { nextBreak, priceBands, unitPrice, type Options } from "../src/lib/pricing.ts";
 import { progressOf } from "../src/lib/motion.ts";
@@ -221,4 +223,60 @@ test("artwork shown on every product lasts one visit, but saved designs and the 
 
 test("every product has sample words in a colour it is sold in", () => {
   for (const p of PRODUCTS) assert.ok(p.colours.some((c) => c.id === SAMPLES[p.slug]?.colour), p.slug);
+});
+
+test("an enlarged picture counts as the small picture it came from", () => {
+  const [w, h] = [200, 60];
+  // Soft edges that take `blur` pixels to go from black to white.
+  const stripes = (blur: number) => Float32Array.from({ length: w * h }, (_, i) => {
+    const x = (i % w) % 40;
+    return 255 * Math.min(1, Math.max(0, x < 20 ? x / blur : 1 - (x - 20) / blur));
+  });
+  assert.equal(sharpness(edgeWidths(stripes(1), w, h)), 1);
+  assert.equal(sharpness(edgeWidths(stripes(2), w, h)), 1);
+  assert.ok(sharpness(edgeWidths(stripes(8), w, h)) <= 0.25);
+  assert.equal(sharpness([]), 1);
+  const file: Artwork = { id: "a", name: "a", src: "", w: 2000, h: 2000, vector: false };
+  const layer = { ...artToLayer({ type: "image", artworkId: "a", removeBg: false, aspect: 1 }, tee.areas.front!), w: 200, h: 200 };
+  assert.equal(qualityOf(layer, file), "great");
+  assert.equal(qualityOf(layer, { ...file, sharp: 0.25 }), "low");
+});
+
+test("the background is judged from the edge of the picture", () => {
+  const picture = (edge: number[]) => Uint8ClampedArray.from({ length: 20 * 20 * 4 }, (_, i) => {
+    const [x, y] = [(i >> 2) % 20, Math.floor((i >> 2) / 20)];
+    return x < 5 || y < 5 || x > 14 || y > 14 ? edge[i % 4]! : [200, 30, 30, 255][i % 4]!;
+  });
+  assert.equal(backdropOf(picture([255, 255, 255, 255]), 20, 20), "white");
+  assert.equal(backdropOf(picture([20, 90, 200, 255]), 20, 20), "plain");
+  assert.equal(backdropOf(picture([0, 0, 0, 0]), 20, 20), "clear");
+  assert.equal(backdropOf(Uint8ClampedArray.from({ length: 1600 }, (_, i) => (i * 37) % 256), 20, 20), "busy");
+  assert.deepEqual(inkBox((p) => picture([0, 0, 0, 0])[p * 4 + 3]!, 20, 20), { x: 5, y: 5, w: 10, h: 10 });
+});
+
+test("a rough mask moves onto the real edge of the picture", () => {
+  const [w, h] = [120, 40];
+  const at = (f: (x: number) => number) => Float32Array.from({ length: w * h }, (_, i) => f(i % w));
+  const fine = refineMask(at((x) => (x < 60 ? 1 : 0)), at((x) => Math.min(1, Math.max(0, (66 - x) / 12))), w, h);
+  assert.ok(fine[20 * w + 57]! > 0.9 && fine[20 * w + 62]! < 0.1);
+});
+
+test("cutting a subject out keeps it in place, and it can be put back", () => {
+  const from: Artwork = { id: "photo", name: "p", src: "", w: 1000, h: 800, vector: false };
+  const part = { id: "photo", x: 0.5, y: 0.25, w: 0.4, h: 0.5 };
+  const cut: Artwork = { ...from, id: "cut", w: 400, h: 400, cutFrom: part };
+  const layer: ImageLayer = { id: "1", type: "image", artworkId: "photo", removeBg: false, x: 100, y: 100, w: 100, h: 80, rotation: 90 };
+  const small = swapCut(layer, cut, part, false);
+  // The kept part sat 20 mm right of the centre, which is 20 mm lower after a quarter turn.
+  assert.deepEqual([small.x, small.y, small.w, small.h].map(Math.round), [100, 120, 40, 40]);
+  const again = swapCut(small, from, part, true);
+  assert.deepEqual([again.x, again.y, again.w, again.h].map((n) => Math.round(n * 1000) / 1000), [100, 100, 100, 80]);
+  const design: Design = { front: [small], back: [] };
+  assert.deepEqual(Object.keys(toSave({ art: null, artworks: { photo: from, cut }, designs: { tee: design }, cart: [] }).artworks), ["photo", "cut"]);
+});
+
+test("PDF and Illustrator files are known by their content", () => {
+  const bytes = (s: string) => new TextEncoder().encode(s);
+  assert.equal(fileType(bytes("%PDF-1.7\n"), "logo.ai"), "application/pdf");
+  assert.equal(fileType(bytes("hello"), "logo.pdf"), null);
 });
