@@ -50,6 +50,7 @@ docs/                    These pages
 | `store.ts` | Everything remembered in the browser |
 | `images.ts` | Checking uploads and removing plain backgrounds |
 | `mockup.ts` | The picture people save or share |
+| `trail.ts`, `install.ts` | Going back, and keeping the store on a home screen. See [The phone version](phone-app.md) |
 
 ## One picture component
 

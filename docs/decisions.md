@@ -19,3 +19,5 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 13 | Dec 2026 | Open orders with a private link, with no account | Buying stays quick. The secret is after `#`, so it never reaches server logs |
 | 14 | Dec 2026 | Keep live payments off until `ALLOW_LIVE_PAYMENTS` is `yes`, even with live keys | Real money needs a deliberate second step |
 | 15 | Dec 2026 | Let previews run the real API code inside the browser | The whole purchase can be tried before any account exists |
+| 16 | Dec 2026 | Make the phone version an app-like website, not a store app | One codebase, no app store fees or reviews, and customers can still keep it on the home screen |
+| 17 | Dec 2026 | Use the browser's own page transitions | They move two still pictures, so they add almost no code and never slow a page load |

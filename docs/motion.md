@@ -4,7 +4,7 @@ The shop pages move as people scroll, point and click. The rules that keep this 
 
 1. **The page comes first.** `src/lib/motion.ts` is a separate file that loads when the browser is idle. Without it, everything is already in place and readable.
 2. **Only cheap changes.** Motion uses transforms, opacity and clipping. It never changes layout. Positions are read once per frame, together, and only for things on screen.
-3. **The studio, the cart and checkout stay still.** `Motion` is not in the studio or checkout layouts and skips `/cart/`. Clicks on buttons, fields, links and the T-shirt turntable never trigger effects.
+3. **The studio, the cart and checkout stay still.** `Motion` is not in the studio or checkout layouts and skips `/cart/`. Colour changes and the slide between pages are the only motion they share. Clicks on buttons, fields, links and the T-shirt turntable never trigger effects.
 4. **People can turn it off.** With "reduce motion" switched on in the device settings, nothing moves by itself, the turntable is one screen tall and marquees become rows to swipe. Each marquee also has a pause button.
 
 ## Where to find it
@@ -22,7 +22,13 @@ The shop pages move as people scroll, point and click. The rules that keep this 
 | A stamp and small merch shapes on empty space | click handler | `stamp()` in `motion.ts` |
 | A paid order: the product drops in, a ring is stitched round it, the tick is drawn | CSS on load | `.drop-in`, `.ring-sew`, `.tick-in`, `OrderPage.tsx` |
 | The test payment slides up on phones | CSS on open | `.sheet`, `usePayment.tsx` |
-| A sweep between pages | `wipe()` in `motion.ts` | `Motion.tsx` |
+| A drum of products that rolls with the scroll or by dragging | `data-scroll`, CSS 3D; `--hand` holds the drag | `Ring.tsx`, `.ring-*` |
+| Four prints being made | CSS loops with one shared clock; `data-play` rests them off screen | `Methods.tsx`, `.make-*` |
+| The hero tries on ideas | every 3.6 s until someone types, uploads or picks a colour | `Hero.tsx` |
+| A new colour spreads through the fabric | CSS on change | `.dye`, `Garment.tsx` |
+| Pages slide on phones and are drawn across on larger screens | React `ViewTransition` around each page | `Page.tsx`, `::view-transition-*(.page)` |
+| A product picture grows from its card into the product page, and glides when the shop is filtered | shared name `picture-<slug>` | `ProductCard.tsx`, `ProductView.tsx` |
+| Going back slides the other way on phones | made by hand, because browsers skip transitions there | `trail.ts` |
 
 `data-scroll` puts progress on the element as `--p`, from 0 to 1. Left empty, it runs from entering the screen to leaving it. `pin` runs through a tall section, and `leave` runs from the top of the page until the element has gone.
 

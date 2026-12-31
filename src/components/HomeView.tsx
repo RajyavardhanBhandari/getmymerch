@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
 import { Drift } from "./home/Drift";
 import { Hero } from "./home/Hero";
+import { Methods } from "./home/Methods";
 import { PrintQuality } from "./home/PrintQuality";
 import { Categories, Range } from "./home/Range";
 import { Reviews } from "./home/Reviews";
+import { Ring } from "./home/Ring";
 import { KitBanner, SceneTiles } from "./home/Scenes";
 import { StudioTour } from "./home/StudioTour";
 import { TeamPrices } from "./home/TeamPrices";
@@ -30,7 +32,7 @@ const QUESTIONS = [
   ["My logo has a white box around it. Is that a problem?", "No. Switch on “Remove plain background” in the studio. Your original file is kept as it was."],
   ["Will the print look exactly like the preview?", "It will be close. Position and size come from real measurements, but colours on a screen always differ a little from ink on fabric."],
   ["Do I need an account?", "No. You can browse, design and fill a cart as a guest. Your work is saved in this browser."],
-  ["When can I pay and order?", "Checkout is not open yet. You can design products and see prices now, and your cart will stay on this device."],
+  ["When can I pay and order?", "Checkout is still being tested, so no real orders are taken yet. You can design products and see prices now, and your cart will stay on this device."],
 ] as const;
 
 export function HomeView() {
@@ -46,6 +48,7 @@ export function HomeView() {
       </div>
       <Categories />
       <Range />
+      <Ring />
       <KitBanner />
       <Turntable />
       <StudioTour />
@@ -64,6 +67,7 @@ export function HomeView() {
           ))}
         </ol>
       </section>
+      <Methods />
       <TeamPrices />
       <Drift />
       <SceneTiles />
