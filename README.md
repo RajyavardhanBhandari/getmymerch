@@ -416,4 +416,5 @@ npm run build      # finished site in out/
 
 - **All prices, fabric details and size charts are placeholders.**
 - Designs, artwork and the cart are stored only in the visitor's browser. Nothing is uploaded yet.
-- Not built yet: orders API, payments, accounts, bulk quotes, print files and the admin panel.
+- Checkout, the orders API and Razorpay payments are built and run in test mode. The Razorpay and Supabase accounts are not connected yet. See [Checkout and payments](docs/checkout.md).
+- Not built yet: order tracking, order emails, accounts, bulk quotes, print files and the admin panel.

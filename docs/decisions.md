@@ -13,3 +13,9 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 7 | Dec 2026 | Make our own 3D product pictures | We own them, they match each other, and any colour works without a new picture |
 | 8 | Dec 2026 | No reviews, order counts, ratings or delivery promises until they are real | Invented claims mislead people and break the brand rules |
 | 9 | Dec 2026 | Draw embroidery and engraving in the preview | The finish changes how a design looks, so people should see it before choosing |
+| 10 | Dec 2026 | Run the orders API as a Cloudflare Worker beside the static pages | Pages stay free and fast, and only `/api/` runs code |
+| 11 | Dec 2026 | Ask Razorpay for every payment's state, and never believe the browser or a webhook's contents | An order can then only become paid when the money is really there |
+| 12 | Dec 2026 | Upload the artwork before payment, not after | A paid order without its pictures could not be printed |
+| 13 | Dec 2026 | Open orders with a private link, with no account | Buying stays quick. The secret is after `#`, so it never reaches server logs |
+| 14 | Dec 2026 | Keep live payments off until `ALLOW_LIVE_PAYMENTS` is `yes`, even with live keys | Real money needs a deliberate second step |
+| 15 | Dec 2026 | Let previews run the real API code inside the browser | The whole purchase can be tried before any account exists |

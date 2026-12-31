@@ -1,6 +1,6 @@
 # How the site is built
 
-A static site made with Next.js 16, React 19, TypeScript and Tailwind 4. Every page is built in advance. Designing, pricing and the cart all run in the visitor's browser.
+A static site made with Next.js 16, React 19, TypeScript and Tailwind 4, plus a small orders API. Every page is built in advance. Designing, pricing and the cart run in the visitor's browser. Only orders and payments need the API.
 
 ## Folders
 
@@ -9,7 +9,10 @@ src/app/                 Pages and their addresses
 src/components/          Everything visible
   home/                  Homepage sections
   studio/                The design studio
+  checkout/              Checkout, payment and the order page
 src/lib/                 Rules and data, no visuals
+server/                  The orders API, run by Cloudflare (see checkout.md)
+supabase/migrations/     The database
 public/products/         Product pictures (see product-images.md)
 public/scenes/           Large homepage pictures
 tests/                   Rules that must stay true
@@ -29,6 +32,8 @@ docs/                    These pages
 | `/products/<slug>/` | `(site)/products/[slug]/page.tsx` | `ProductView` |
 | `/studio/<slug>/` | `studio/[slug]/page.tsx` | `studio/Studio` |
 | `/cart/` | `(site)/cart/page.tsx` | `CartView` |
+| `/checkout/` | `(checkout)/checkout/page.tsx` | `checkout/CheckoutView` |
+| `/order/#<number>.<secret>` | `(checkout)/order/page.tsx` | `checkout/OrderPage` |
 
 ## Files that matter most in `src/lib`
 
@@ -40,6 +45,8 @@ docs/                    These pages
 | `design.ts` | What a design is, how it is placed, resized and moved between products |
 | `templates.ts`, `shapes.tsx`, `fonts.ts` | Ready designs, icons and fonts |
 | `cart.ts` | Cart lines and quantity pricing |
+| `checkout.ts` | Address rules, delivery charge, and what an order contains. Shared with the API |
+| `order/client.ts` | How the pages call the API |
 | `store.ts` | Everything remembered in the browser |
 | `images.ts` | Checking uploads and removing plain backgrounds |
 | `mockup.ts` | The picture people save or share |
@@ -50,12 +57,14 @@ docs/                    These pages
 
 ## What is stored, and where
 
-Designs, artwork, chosen colours and the cart are saved in the visitor's browser (IndexedDB, database `getmymerch`). Uploaded files are kept in their original quality for the future print file. **Nothing is sent to a server.** Clearing browser data deletes it.
+Designs, artwork, chosen colours and the cart are saved in the visitor's browser (IndexedDB, database `getmymerch`). Uploaded files are kept in their original quality for the future print file. **Nothing is sent to a server until someone presses Pay.** Clearing browser data deletes it.
 
 Artwork added on the homepage or in the shop is different: it shows on every product for that visit only and is not saved. A new visit starts with the sample designs. `saved.ts` decides what is kept.
 
-Prices in the browser are for display. A future orders API must work out every total again from its own price list. `pricing.ts` has no browser code, so the API can use the same file.
+Prices in the browser are for display. The orders API works out every total again from the same `pricing.ts`, and refuses an order whose total differs.
+
+After someone presses Pay, the order, the address and the original artwork are stored in Supabase. See [Checkout and payments](checkout.md).
 
 ## Not built yet
 
-Orders API, payments, accounts, order tracking, quotes above 100 pieces, print files, admin panel, PDF artwork, legal pages.
+Accounts, order tracking after payment, order emails, refunds, invoices, quotes above 100 pieces, print files, admin panel, PDF artwork, legal pages.

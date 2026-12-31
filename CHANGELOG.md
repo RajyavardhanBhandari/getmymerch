@@ -4,6 +4,16 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+### Added
+- Checkout: contact and delivery details, delivery charge, and a Pay button that stays in reach on phones.
+- Orders API: works out every price again, saves the order with its original artwork, and confirms payments with Razorpay. Test mode only.
+- An order page with a private link, an animated confirmation, and a way to pay again after a declined payment.
+- A preview mode (`NEXT_PUBLIC_DEMO_CHECKOUT=1`) to try a whole purchase without any account.
+- 12 tests for orders and payments, run on a real Postgres engine. See `docs/checkout.md`.
+
+### Changed
+- The cart shows the delivery charge and leads to checkout.
+
 ## 0.3.1 (31 December 2026)
 
 ### Fixed
