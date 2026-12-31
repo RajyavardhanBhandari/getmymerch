@@ -403,7 +403,7 @@ A feature is not complete merely because its screen exists. It is done when:
 
 ## 15. Current Build
 
-Version 0.2.0 covers the homepage, shop, product pages, design studio and cart. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
+Version 0.6.0 covers the homepage, shop, product pages, design studio, cart, checkout in test mode, accounts, discount codes and pages for Google. It is a static Next.js site, so it can be hosted on Cloudflare's free plan.
 
 ```bash
 npm install
@@ -415,6 +415,6 @@ npm run build      # finished site in out/
 **All documentation is in [docs/](docs/README.md).** Start with [Getting started](docs/getting-started.md) to run or publish the site, and [Products and prices](docs/products-and-prices.md) to change what is sold. Changes are listed in the [changelog](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains commits and versions.
 
 - **All prices, fabric details and size charts are placeholders.**
-- Designs, artwork and the cart are stored only in the visitor's browser. Nothing is uploaded yet.
+- Designs, artwork and the cart stay in the visitor's browser until someone orders or saves a design to an account.
 - Checkout, the orders API and Razorpay payments are built and run in test mode. The Supabase database is ready. Razorpay is not connected yet. See [Checkout and payments](docs/checkout.md).
 - Not built yet: order tracking, order emails, bulk quotes, print files and the admin panel.
