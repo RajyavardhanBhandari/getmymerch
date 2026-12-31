@@ -2,7 +2,7 @@
 
 import {
   AlignCenterHorizontal, AlignCenterVertical, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Copy,
-  Redo2, Shapes, Sparkle, Trash2, Type, Undo2, ZoomIn, ZoomOut,
+  LoaderCircle, Redo2, Scissors, Shapes, Sparkle, Trash2, TriangleAlert, Type, Undo2, ZoomIn, ZoomOut,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,15 +11,17 @@ import { PRODUCTS, getColour, getProduct, sidesOf, type Product, type Side } fro
 import { addToCart, groupQty, type PieceName } from "@/lib/cart";
 import {
   EMPTY_DESIGN, arcOf, artToLayer, designKey, fitLayers, inkFor, keepInside, maxWidthAt, newId, placeAt, presetsFor,
-  printDpi, printSizes, qualityOf, type Design, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
+  printDpi, printSizes, qualityOf, swapCut, type Design, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
 } from "@/lib/design";
 import { DESIGN_FONTS, getFont } from "@/lib/fonts";
+import { cutOut } from "@/lib/cutout";
 import { removeBackground } from "@/lib/images";
 import { MAX_DIRECT_QTY, countPieces, formatPrice, nextBreak, resolveOptions, unitPrice, type Options, type Sizes } from "@/lib/pricing";
-import { getState, update, useStore } from "@/lib/store";
+import { addArtwork, getOriginal, getState, update, useStore } from "@/lib/store";
 import { getShape } from "@/lib/shapes";
 import { buildTemplate, type Template } from "@/lib/templates";
 import { layersWithName, textAspect, textBox } from "@/lib/text";
+import { UploadError } from "@/lib/upload-error";
 import { UploadButton, artFromUpload, useUpload } from "../ArtworkField";
 import { OptionCards, describeOptions } from "../OptionCards";
 import { ProductPreview } from "../ProductPreview";
@@ -152,6 +154,8 @@ function Editor({ product }: { product: Product }) {
     const art = artFromUpload(artwork);
     update(() => ({ art }));
     insert(artToLayer(art, area));
+    // Its own tools come first now.
+    setPanelOpen(null);
   });
   const addText = async () => {
     const text = "Your text";
@@ -230,12 +234,16 @@ function Editor({ product }: { product: Product }) {
     setSelectedId(design[s].at(-1)?.id ?? null);
   };
 
-  const warnings = sidesOf(product).flatMap((s) =>
+  /** Pictures that would print badly, with the widest size that is still acceptable. */
+  const blurry = (s: Side) =>
     design[s].flatMap((l) => {
       const file = l.type === "image" ? artworks[l.artworkId] : undefined;
-      return file && qualityOf(l, file) === "low" ? [`${file.name} on the ${s} is too small to print well.`] : [];
-    }),
-  );
+      return file && l.type === "image" && qualityOf(l, file) === "low" ? [{ layer: l, name: file.name, side: s, best: maxWidthAt(file, 120) }] : [];
+    });
+  const warnings = sidesOf(product).flatMap(blurry);
+  const makeSmaller = ({ layer, side: s, best }: (typeof warnings)[number]) =>
+    commit({ ...design, [s]: design[s].map((l) => (l.id === layer.id ? keepInside({ ...l, w: best, h: (best * l.h) / l.w }, product.areas[s]!) : l)) });
+  const onStage = blurry(side).find((w) => w.layer.id === selectedId) ?? blurry(side)[0];
 
   const add = () => {
     update((s) => ({
@@ -279,7 +287,14 @@ function Editor({ product }: { product: Product }) {
             {zoom ? <ZoomOut size={20} aria-hidden /> : <ZoomIn size={20} aria-hidden />}
           </ToolButton>
         </div>
-        <div className="min-h-0 flex-1 px-2 pb-2 md:px-8">
+        <div className="relative min-h-0 flex-1 px-2 pb-2 md:px-8">
+          {onStage && step > 0 && (
+            <div role="status" className="absolute inset-x-2 bottom-2 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded-control bg-ink py-1 pr-1 pl-3 text-sm text-white shadow-lg">
+              <TriangleAlert size={18} className="shrink-0 text-orange" aria-hidden />
+              <span>Too blurry to print at this size</span>
+              {onStage.best >= 10 && <button type="button" onClick={() => makeSmaller(onStage)} className="min-h-10 shrink-0 rounded-[6px] bg-white px-3 font-semibold text-ink">Fix size</button>}
+            </div>
+          )}
           <Stage
             product={product} colour={colour} side={side} layers={named(side)} selected={selected} zoom={zoom}
             onSelect={setSelectedId} onLive={live} onDone={done} onKey={onKey} nameOf={nameOf}
@@ -332,7 +347,7 @@ function Editor({ product }: { product: Product }) {
                   ))}
                 </div>
                 <p role="alert" className="mt-2 text-sm font-medium text-danger empty:hidden">{upload.error}</p>
-                <p className="mt-2 text-sm text-quiet">PNG, JPG, WebP or SVG, up to 25 MB.</p>
+                <p className="mt-2 text-sm text-quiet">PDF, SVG, PNG, JPG or WebP, up to 25 MB.</p>
               </div>
               {panelOpen === "designs" && (
                 <div>
@@ -522,7 +537,12 @@ function Editor({ product }: { product: Product }) {
                 <div className="flex justify-between gap-4 py-2.5"><dt>Quality and print</dt><dd className="text-right">{describeOptions(product, options)}</dd></div>
               </dl>
               <Mockup product={product} design={{ front: product.areas.front ? named("front") : [], back: product.areas.back ? named("back") : [] }} colour={colour} />
-              {warnings.map((w) => <p key={w} className="rounded-control border-l-4 border-orange bg-soft p-3">{w}</p>)}
+              {warnings.map((w) => (
+                <Note key={w.layer.id} warn title={`${w.name} will look blurry`}>
+                  It is too small for its size on the {w.side}. {w.best >= 10 ? `Up to ${(w.best / 10).toFixed(1)} cm wide prints acceptably.` : "Add a larger version of the file."}
+                  {w.best >= 10 && <button type="button" className="block min-h-11 font-semibold underline underline-offset-4" onClick={() => makeSmaller(w)}>Resize to {(w.best / 10).toFixed(1)} cm</button>}
+                </Note>
+              ))}
               {overLimit && <LimitNote />}
               {!blocked ? (
                 <label className="flex gap-3">
@@ -663,6 +683,7 @@ function ShapeTools({ layer, hex, onChange }: { layer: ShapeLayer; hex: string; 
 
 function ImageTools({ layer, onChange }: { layer: ImageLayer; onChange: (l: Layer) => void }) {
   const artwork = useStore((s) => s.artworks[layer.artworkId]);
+  const before = useStore((s) => (artwork?.cutFrom ? s.artworks[artwork.cutFrom.id] : undefined));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   if (!artwork) return null;
@@ -680,13 +701,51 @@ function ImageTools({ layer, onChange }: { layer: ImageLayer; onChange: (l: Laye
     onChange({ ...layer, removeBg: on });
   };
 
+  const cut = async () => {
+    setNote("");
+    // The same photo is only ever cut once.
+    const done = Object.values(getState().artworks).find((a) => a.cutFrom?.id === artwork.id);
+    if (done) return onChange(swapCut(layer, done, done.cutFrom!, false));
+    setBusy(true);
+    try {
+      const made = await cutOut(artwork, await getOriginal(artwork.id));
+      await addArtwork(made.artwork, made.file);
+      onChange(swapCut(layer, made.artwork, made.artwork.cutFrom!, false));
+    } catch (e) {
+      setNote(e instanceof UploadError ? e.message : "The background could not be removed from this picture.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const plain = artwork.backdrop !== "busy" && artwork.backdrop !== "clear";
   return (
     <div className="space-y-4">
-      <label className="flex min-h-11 items-center gap-3 font-medium">
-        <input type="checkbox" checked={layer.removeBg} disabled={busy} onChange={(e) => void toggle(e.target.checked)} />
-        {busy ? "Removing background…" : "Remove plain background"}
-      </label>
-      <p role="status" className="text-sm text-quiet empty:hidden">{note}</p>
+      {(artwork.pages ?? 1) > 1 && <p className="text-sm text-quiet">This PDF has {artwork.pages} pages. We used page {artwork.page}. To use another one, save it as its own PDF.</p>}
+      {plain && (
+        <div>
+          <label className="flex min-h-11 items-center gap-3 font-medium">
+            <input type="checkbox" checked={layer.removeBg} disabled={busy} onChange={(e) => void toggle(e.target.checked)} />
+            Remove plain background
+          </label>
+          {artwork.backdrop === "white" && layer.removeBg && <p className="text-sm text-quiet">We cleared the white background for you. Untick this to keep it.</p>}
+        </div>
+      )}
+      {!artwork.vector && !artwork.cutFrom && artwork.backdrop !== "clear" && (
+        <div>
+          <button type="button" className="btn btn-quiet w-full" disabled={busy} onClick={() => void cut()}>
+            {busy ? <LoaderCircle size={20} className="animate-spin" aria-hidden /> : <Scissors size={20} aria-hidden />}
+            {busy ? "Cutting out…" : "Cut out the subject"}
+          </button>
+          <p className="mt-2 text-sm text-quiet">For photos of people, pets and things. It runs on your device, so your picture stays private. The first time loads about 8 MB.</p>
+        </div>
+      )}
+      {before && artwork.cutFrom && (
+        <button type="button" className="btn btn-quiet w-full" onClick={() => onChange(swapCut(layer, before, artwork.cutFrom!, true))}>
+          <Undo2 size={20} aria-hidden /> Bring the background back
+        </button>
+      )}
+      <p role="status" className="text-sm font-medium empty:hidden">{note}</p>
       <QualityNote layer={layer} onFix={onChange} />
     </div>
   );
@@ -702,14 +761,15 @@ function QualityNote({ layer, onFix }: { layer: ImageLayer; onFix: (l: Layer) =>
   const target = quality === "soft" ? 200 : 120;
   const width = maxWidthAt(artwork, target);
   return (
-    <Note warn title={quality === "soft" ? "May look slightly soft" : "Too small to print well"}>
-      {dpi} dots per inch at this size. {quality === "soft" ? "It stays sharp" : "It prints acceptably"} up to {(width / 10).toFixed(1)} cm wide.
+    <Note warn title={quality === "soft" ? "May look slightly soft" : artwork.sharp ? "This picture is blurry" : "Too small to print well"}>
+      {artwork.sharp && <span className="block">It looks like a small picture that was enlarged, so it has less detail than its size suggests.</span>}
+      {dpi} {artwork.sharp ? "real " : ""}dots per inch at this size. {quality === "soft" ? "It stays sharp" : "It prints acceptably"} up to {(width / 10).toFixed(1)} cm wide.
       {width >= 10 && (
         <button type="button" className="mt-1 block min-h-11 font-semibold underline underline-offset-4" onClick={() => onFix({ ...layer, w: width, h: (width * layer.h) / layer.w })}>
           Resize to {(width / 10).toFixed(1)} cm
         </button>
       )}
-      {quality === "low" && <span className="block">A larger version of the file will also fix this.</span>}
+      {quality === "low" && <span className="block">A larger, sharper version of the file will also fix this.</span>}
     </Note>
   );
 }

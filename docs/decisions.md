@@ -21,3 +21,6 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 15 | Dec 2026 | Let previews run the real API code inside the browser | The whole purchase can be tried before any account exists |
 | 16 | Dec 2026 | Make the phone version an app-like website, not a store app | One codebase, no app store fees or reviews, and customers can still keep it on the home screen |
 | 17 | Dec 2026 | Use the browser's own page transitions | They move two still pictures, so they add almost no code and never slow a page load |
+| 18 | Dec 2026 | Cut out photos on the visitor's own device with a small open model | No cost for each picture, and nobody's photo leaves their phone. The model's licence allows commercial use |
+| 19 | Dec 2026 | Save a cut-out as a new PNG, not as an instruction | The printer gets exactly the picture the customer approved |
+| 20 | Dec 2026 | Clear only white backgrounds without asking | Another colour is often part of the logo |

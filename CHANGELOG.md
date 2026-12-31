@@ -5,6 +5,9 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 ## Unreleased
 
 ### Added
+- PDF and Illustrator logos in the studio. Empty paper around the logo is cropped away.
+- A warning on the product when a picture is too blurry to print, with a button that sets the largest good size. Small pictures that were enlarged are caught too.
+- White backgrounds are cleared by themselves, and photos of people, pets and things can be cut out with one tap. It all runs on the visitor's device.
 - GitHub runs the types, lint, tests and a full build on every pull request.
 
 ## 0.5.0 (31 December 2026)

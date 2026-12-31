@@ -28,7 +28,7 @@ const STEPS = [
 const QUESTIONS = [
   ["Can I order just one?", "Yes. Every method except screen print starts at one piece. A single piece costs more, and the price per piece drops at 5, 10, 25 and 50."],
   ["What changes the price?", "The product, its fabric weight, the print method, the size of the print and how many you order. Printing a second side adds to it too."],
-  ["Which files can I use?", "PNG, JPG, WebP or SVG, up to 25 MB. SVG files and large PNGs with a clear background print best."],
+  ["Which files can I use?", "PDF, SVG, PNG, JPG or WebP, up to 25 MB. PDF and SVG logos print sharp at any size. White backgrounds come off by themselves, and photos can be cut out in the studio."],
   ["My logo has a white box around it. Is that a problem?", "No. Switch on “Remove plain background” in the studio. Your original file is kept as it was."],
   ["Will the print look exactly like the preview?", "It will be close. Position and size come from real measurements, but colours on a screen always differ a little from ink on fabric."],
   ["Do I need an account?", "No. You can browse, design and fill a cart as a guest. Your work is saved in this browser."],

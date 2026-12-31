@@ -6,13 +6,15 @@
 
 | Feature | Where |
 |---|---|
-| Upload PNG, JPG, WebP or SVG up to 25 MB, checked by content and not by name | `lib/images.ts` |
-| Remove a plain background, keeping the original file | `lib/images.ts` |
+| Upload PDF, SVG, PNG, JPG or WebP up to 25 MB, checked by content and not by name | `lib/images.ts`, `lib/file-type.ts` |
+| Read PDF and Illustrator logos, without the empty paper around them | `lib/pdf.ts` |
+| Clear a plain background, by itself when it is white | `lib/images.ts` |
+| Cut the subject out of a photo | `lib/cutout.ts` |
 | Text in 12 fonts, including Hindi, with curve, outline and any colour | `TextTools` in `Studio.tsx`, `lib/text.ts` |
 | Ready designs to edit | `lib/templates.ts` |
 | Icons and shapes | `lib/shapes.tsx` |
 | Drag, resize, rotate, nudge with the keyboard, undo and redo | `studio/Stage.tsx` |
-| Print quality warning from the file's real resolution at its printed size | `qualityOf` in `lib/design.ts` |
+| Blurry picture warning on the product, with a button that fixes the size | `qualityOf` in `lib/design.ts`, `lib/pixels.ts` |
 | Embroidery and engraving looks | `Finish` in `ProductPreview.tsx` |
 | Warning when letters are too small to stitch (under 8 mm) | `StitchNote` in `Studio.tsx` |
 | A different name on each piece, pasted from a sheet | `studio/Names.tsx` |
@@ -37,6 +39,22 @@ Curved text also stores `curve` (the bend in degrees, negative hangs down) and `
 
 One text layer can change from piece to piece. The cart line keeps the design once, plus `names: { layerId, rows: [{ name, size }] }`. Quantity and sizes come from the rows. A long name is made smaller until it fits.
 
+## Artwork files
+
+Everything here happens in the visitor's browser. No picture leaves it before an order.
+
+**PDF.** Mozilla's PDF.js draws the first page that has something on it, see-through and cropped to the artwork. A PDF of shapes and text counts as sharp at any size. If it holds a picture, the picture's own pixels decide the print quality. Illustrator (`.ai`) files saved with PDF content work the same way. The original file goes with the order.
+
+**Blurry pictures.** Print quality is the dots per inch at the printed size: 200 or more is great, 120 to 199 is soft, less is too blurry. Pixel counts can mislead, because a small picture can be enlarged. `sharpness` therefore measures how wide the crispest edges are at real size, and counts an enlarged picture as the small one it came from. It cannot see enlarging that leaves hard square blocks.
+
+**Backgrounds.** `backdropOf` looks at the outermost pixels.
+
+- White: cleared straight away, with a tick box to keep it.
+- Another plain colour: a tick box, because the colour may be part of the logo.
+- Anything else: “Cut out the subject”. The model in `public/models` runs in a worker (`public/workers/cutout.js`) and finds the subject, then `refineMask` moves the cut onto the real edges. The result is a new full-size PNG and is what gets printed. The photo is kept, so the background can come back.
+
+PDF.js (about 0.6 MB as a download) and the cut-out tool (about 8 MB) load only when someone uses them. `scripts/copy-brand-assets.mjs` copies them from `node_modules` to `public/vendor`, so they are updated like any package. Cloudflare's free plan allows files up to 25 MB, and the largest here is 15 MB.
+
 ## Extend it
 
 - **Ready design:** add an entry to `TEMPLATES`. Positions are in a 100 × 100 square, and the group is fitted to the product. Set `wide: true` if it suits caps, mugs and badges.
@@ -48,4 +66,6 @@ One text layer can change from piece to piece. The cart line keeps the design on
 - The preview is flat. Artwork on mugs and bottles does not wrap around the side.
 - Embroidery and engraving are imitations. The real stitch file is made by the embroiderer.
 - The saved picture shows artwork in its own colours, without the stitched or engraved look.
-- PDF, AI and CDR files are not accepted yet.
+- CorelDRAW (CDR) and EPS files are not accepted. People can save them as PDF.
+- Only one page of a PDF is used. The studio says which.
+- Cut-outs can miss thin details such as whiskers or loose hair, and cannot be touched up by hand yet.
