@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { getColour } from "@/lib/catalog";
 import { priceCart } from "@/lib/cart";
+import { deliveryFor } from "@/lib/checkout";
+import { savedOrders } from "@/lib/order/client";
 import { printSizes } from "@/lib/design";
 import { MAX_DIRECT_QTY, formatPrice } from "@/lib/pricing";
 import { getState, update, useStore } from "@/lib/store";
@@ -16,6 +18,8 @@ export function CartView() {
   const cart = useStore((s) => s.cart);
   const [removed, setRemoved] = useState<typeof cart | null>(null);
   const { lines, groups, pieces, total } = priceCart(cart);
+
+  const canPay = !groups.some((g) => g.overLimit || g.qty < g.min) && lines.every((l) => l.qty > 0);
 
   const undo = removed && (
     <p role="status" className="mt-6 flex flex-wrap items-center gap-x-4 rounded-control bg-soft px-4 py-2">
@@ -33,6 +37,7 @@ export function CartView() {
         {undo}
         <p className="mt-4 text-lg text-quiet">Design something and it will wait for you here.</p>
         <Link href="/shop/" className="btn btn-primary mt-7">Shop products</Link>
+        {savedOrders().length > 0 && <Link href="/order/" className="mt-3 flex min-h-11 w-fit items-center font-semibold underline underline-offset-4">See your orders</Link>}
       </div>
     );
 
@@ -92,7 +97,7 @@ export function CartView() {
         <h2 className="md:text-2xl">Total</h2>
         <dl className="mt-5 space-y-2">
           <div className="flex justify-between"><dt>{pieces} {pieces === 1 ? "piece" : "pieces"}, GST included</dt><dd className="font-semibold">{formatPrice(total)}</dd></div>
-          <div className="flex justify-between text-quiet"><dt>Delivery</dt><dd>Added at checkout</dd></div>
+          <div className="flex justify-between text-quiet"><dt>Delivery</dt><dd>{deliveryFor(total) ? formatPrice(deliveryFor(total)) : "Free"}</dd></div>
         </dl>
         {groups.map((g) =>
           g.overLimit ? (
@@ -111,8 +116,8 @@ export function CartView() {
             )
           ),
         )}
-        <button type="button" disabled className="btn mt-6 w-full border border-line !bg-white">Checkout is not open yet</button>
-        <p className="mt-3 text-sm text-quiet">Your cart is saved in this browser. Payments will be added once the store is connected to Razorpay.</p>
+        {canPay ? <Link href="/checkout/" className="btn btn-primary mt-6 min-h-14 w-full text-lg">Check out</Link> : <button type="button" disabled className="btn mt-6 w-full border border-line !bg-white">Check out</button>}
+        <p className="mt-3 text-sm text-quiet">{canPay ? "Your cart is saved in this browser." : "Fix the quantities above to check out."}</p>
       </aside>
     </div>
   );

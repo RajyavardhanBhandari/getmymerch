@@ -131,3 +131,7 @@ export async function addArtwork(artwork: Artwork, original: File) {
   update((s) => ({ artworks: { ...s.artworks, [artwork.id]: artwork } }));
   await run("originals", "readwrite", (s) => s.put(original, artwork.id)).catch(() => undefined);
 }
+
+/** The untouched file behind an artwork, if this browser still has it. */
+export const getOriginal = (id: string): Promise<File | undefined> =>
+  run("originals", "readonly", (s) => s.get(id) as IDBRequest<File | undefined>).catch(() => undefined);

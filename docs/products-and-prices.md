@@ -29,6 +29,7 @@ Open `src/lib/price-list.ts` and edit the figures. For example:
 
 - **Add a quality:** add another `q(...)` line. Any number works; three or four read best. The one named “Everyday” is chosen first.
 - **Change a print method:** edit `METHODS` in the same file. `min` is the smallest order it is offered for.
+- **Change delivery:** edit `DELIVERY` in the same file. `fee` is the charge and `freeFrom` is the order value that removes it. Both are placeholders.
 - **Change the quantity steps:** edit `QTY_BREAKS`. Every price row must then have the same number of figures.
 
 `npm test` fails if a price goes up with quantity, or a better quality costs less than a lower one. Some tests also check exact totals; update those when you change the T-shirt price on purpose.

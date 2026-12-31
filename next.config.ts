@@ -6,6 +6,8 @@ const config: NextConfig = {
   trailingSlash: true,
   // One request fewer before the first paint.
   experimental: { inlineCss: true },
+  // Always defined, so that live builds drop the preview checkout completely.
+  env: { NEXT_PUBLIC_DEMO_CHECKOUT: process.env.NEXT_PUBLIC_DEMO_CHECKOUT ?? "" },
   images: { unoptimized: true },
 };
 

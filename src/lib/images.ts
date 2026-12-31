@@ -1,10 +1,10 @@
 import { newId, type Artwork } from "./design";
+import { MAX_FILE_BYTES, fileType } from "./file-type";
 
 // Uploaded files are untrusted. They are only ever drawn through <img>, SVG <image>
 // or a canvas, where scripts inside an SVG cannot run.
 
 export const ACCEPTED = "image/png,image/jpeg,image/webp,image/svg+xml";
-const MAX_BYTES = 25 * 1024 * 1024;
 const SCREEN_SIZE = 1200;
 
 export class UploadError extends Error {}
@@ -26,21 +26,9 @@ function canvasOf(img: HTMLImageElement, w: number, h: number) {
   return { canvas, ctx };
 }
 
-/** Checks the first bytes, because a file name or browser-supplied type proves nothing. */
-async function sniff(file: File) {
-  const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
-  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
-  if (starts(0x89, 0x50, 0x4e, 0x47)) return "image/png";
-  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
-  const text = new TextDecoder().decode(head);
-  if (text.startsWith("RIFF") && text.slice(8, 12) === "WEBP") return "image/webp";
-  if (/<svg[\s>]/i.test(text) || (/^\s*<\?xml/i.test(text) && /\.svg$/i.test(file.name))) return "image/svg+xml";
-  return null;
-}
-
 export async function readArtwork(file: File): Promise<Artwork> {
-  if (file.size > MAX_BYTES) throw new UploadError("That file is over 25 MB. Try a smaller export.");
-  const type = await sniff(file);
+  if (file.size > MAX_FILE_BYTES) throw new UploadError("That file is over 25 MB. Try a smaller export.");
+  const type = fileType(new Uint8Array(await file.slice(0, 1024).arrayBuffer()), file.name);
   if (!type) throw new UploadError("Use a PNG, JPG, WebP or SVG file.");
   const url = URL.createObjectURL(new Blob([file], { type }));
   try {
