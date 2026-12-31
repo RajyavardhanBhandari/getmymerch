@@ -1,8 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import type { Product, Side } from "@/lib/catalog";
-import { boundsOf, keepInside, type Layer } from "@/lib/design";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { Product, Rect, Side } from "@/lib/catalog";
+import { boundsOf, keepInside, surfaceOf, type Layer } from "@/lib/design";
 import { ProductPreview, areaTransform } from "../ProductPreview";
 
 type Mode = "move" | "size" | "turn";
@@ -16,7 +16,8 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
   side: Side;
   layers: Layer[];
   selected: Layer | undefined;
-  zoom: boolean;
+  /** Part of the side to show, in millimetres. All of the product if empty. */
+  zoom: Rect | null;
   onSelect: (id: string | null) => void;
   /** While dragging: show the change without adding an undo step. */
   onLive: (layer: Layer) => void;
@@ -25,6 +26,10 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
   nameOf: (layer: Layer) => string;
 }) {
   const area = product.areas[side]!;
+  const surface = surfaceOf(area);
+  const middle = { x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 };
+  /** Lines that artwork snaps to: the middle of the product, and of the usual print area. */
+  const lines = { x: [middle.x, area.w / 2], y: [middle.y, area.h / 2] };
   // Millimetres. A pen or badge needs a finer grip than a T-shirt.
   const SNAP = Math.min(4, area.w * 0.03);
   const least = Math.min(8, area.h * 0.3);
@@ -33,9 +38,9 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
   const [active, setActive] = useState<Mode | null>(null);
   const [mmPerPx, setMmPerPx] = useState(0.8);
 
-  const pad = Math.max(40, Math.min(area.w, area.h) * area.scale * 0.15);
+  const pad = zoom ? Math.max(24, Math.min(zoom.w, zoom.h) * area.scale * 0.1) : 0;
   const viewBox = zoom
-    ? `${area.cx - (area.w * area.scale) / 2 - pad} ${area.top - pad} ${area.w * area.scale + pad * 2} ${area.h * area.scale + pad * 2}`
+    ? `${area.cx + (zoom.x - area.w / 2) * area.scale - pad} ${area.top + zoom.y * area.scale - pad} ${zoom.w * area.scale + pad * 2} ${zoom.h * area.scale + pad * 2}`
     : undefined;
 
   useLayoutEffect(() => {
@@ -74,8 +79,8 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
     if (d.mode === "move") {
       let x = s.x + px - d.px;
       let y = s.y + py - d.py;
-      if (Math.abs(x - area.w / 2) < SNAP) x = area.w / 2;
-      if (Math.abs(y - area.h / 2) < SNAP) y = area.h / 2;
+      x = lines.x.find((v) => Math.abs(x - v) < SNAP) ?? x;
+      y = lines.y.find((v) => Math.abs(y - v) < SNAP) ?? y;
       onLive(keepInside({ ...s, x, y }, area));
     } else if (d.mode === "size") {
       const ratio = Math.hypot(px - s.x, py - s.y) / Math.max(1, Math.hypot(d.px - s.x, d.py - s.y));
@@ -100,15 +105,25 @@ export function Stage({ product, colour, side, layers, selected, zoom, onSelect,
   const r = 9 * mmPerPx;
   const hit = 22 * mmPerPx;
   const line = { fill: "none", vectorEffect: "non-scaling-stroke" as const };
-  const centredX = selected && Math.abs(selected.x - area.w / 2) < 0.1;
-  const centredY = selected && Math.abs(selected.y - area.h / 2) < 0.1;
+  const onX = selected && lines.x.find((v) => Math.abs(selected.x - v) < 0.1);
+  const onY = selected && lines.y.find((v) => Math.abs(selected.y - v) < 0.1);
+  const hatch = useId();
 
   const overlay = (
     <g transform={areaTransform(area)} ref={group}>
-      <rect width={area.w} height={area.h} rx={area.round ? area.w / 2 : 0} {...line} stroke="#fff" strokeOpacity=".9" strokeWidth="3" pointerEvents="none" />
-      <rect width={area.w} height={area.h} rx={area.round ? area.w / 2 : 0} {...line} stroke="#2563EB" strokeWidth="1.5" strokeDasharray="6 5" pointerEvents="none" />
-      {active === "move" && centredX && <path d={`M${area.w / 2} 0V${area.h}`} {...line} stroke="#FF6B35" strokeWidth="2" />}
-      {active === "move" && centredY && <path d={`M0 ${area.h / 2}H${area.w}`} {...line} stroke="#FF6B35" strokeWidth="2" />}
+      <pattern id={hatch} width={6 * mmPerPx} height={6 * mmPerPx} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width={6 * mmPerPx} height={6 * mmPerPx} fill="#fff" fillOpacity=".35" />
+        <rect width={2 * mmPerPx} height={6 * mmPerPx} fill="#111" fillOpacity=".45" />
+      </pattern>
+      {(area.zones ?? []).filter((z) => !z.seam).map((z) => {
+        const x = Math.max(z.x, surface.x), y = Math.max(z.y, surface.y);
+        return <rect key={z.name + z.x} x={x} y={y} width={Math.min(z.x + z.w, surface.x + surface.w) - x} height={Math.min(z.y + z.h, surface.y + surface.h) - y} fill={`url(#${hatch})`} pointerEvents="none"><title>{`The ${z.name} cannot be printed`}</title></rect>;
+      })}
+      {([["#fff", 3, undefined], ["#2563EB", 1.5, "6 5"]] as const).map(([stroke, width, dash]) => (
+        <rect key={stroke} x={surface.x} y={surface.y} width={surface.w} height={surface.h} rx={area.round ? surface.w / 2 : 0} {...line} stroke={stroke} strokeOpacity=".9" strokeWidth={width} strokeDasharray={dash} pointerEvents="none" />
+      ))}
+      {active === "move" && onX !== undefined && <path d={`M${onX} ${surface.y}v${surface.h}`} {...line} stroke="#FF6B35" strokeWidth="2" />}
+      {active === "move" && onY !== undefined && <path d={`M${surface.x} ${onY}h${surface.w}`} {...line} stroke="#FF6B35" strokeWidth="2" />}
       {layers.map((layer) => {
         const b = boundsOf(layer);
         const padX = Math.max(0, hit - b.w / 2);

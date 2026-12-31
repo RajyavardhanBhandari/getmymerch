@@ -2,22 +2,23 @@
 
 import {
   AlignCenterHorizontal, AlignCenterVertical, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Copy,
-  LoaderCircle, Redo2, Scissors, Shapes, Sparkle, Trash2, TriangleAlert, Type, Undo2, ZoomIn, ZoomOut,
+  LoaderCircle, Redo2, RefreshCw, Scissors, Shapes, Sparkle, Trash2, TriangleAlert, Type, Undo2, ZoomIn, ZoomOut,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { PRODUCTS, getColour, getProduct, sidesOf, type Product, type Side } from "@/lib/catalog";
+import { PRODUCTS, getColour, getProduct, inSentence, sidesOf, type PrintZone, type Product, type Rect, type Side } from "@/lib/catalog";
 import { addToCart, groupQty, type PieceName } from "@/lib/cart";
 import {
-  EMPTY_DESIGN, arcOf, artToLayer, designKey, fitLayers, inkFor, keepInside, maxWidthAt, newId, placeAt, presetsFor,
-  printDpi, printSizes, qualityOf, swapCut, type Design, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
+  EMPTY_DESIGN, arcOf, artToLayer, boundsOf, clearPart, designKey, fitLayers, inTheWay, inkFor, keepInside, maxWidthAt, moveLayers, newId, placeAt, presetsFor,
+  printDpi, printSizes, qualityOf, surfaceOf, swapCut, tooBigFor, type Design, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
 } from "@/lib/design";
 import { DESIGN_FONTS, getFont } from "@/lib/fonts";
 import { cutOut } from "@/lib/cutout";
 import { removeBackground } from "@/lib/images";
 import { MAX_DIRECT_QTY, countPieces, formatPrice, nextBreak, resolveOptions, unitPrice, type Options, type Sizes } from "@/lib/pricing";
 import { replaced } from "@/lib/replaced";
+import type { PrintMethod } from "@/lib/price-list";
 import { getShape } from "@/lib/shapes";
 import { addArtwork, getOriginal, getState, update, useStore } from "@/lib/store";
 import { buildTemplate, type Template } from "@/lib/templates";
@@ -60,12 +61,12 @@ function Editor({ product }: { product: Product }) {
   const [design, setDesign] = useState(() => startingDesign(product));
   const [past, setPast] = useState<Design[]>(() => (replaced.has(product.slug) ? [replaced.get(product.slug)!] : []));
   const [future, setFuture] = useState<Design[]>([]);
-  const [side, setSide] = useState<Side>("front");
-  const [selectedId, setSelectedId] = useState<string | null>(() => design.front[0]?.id ?? null);
+  const [side, setSide] = useState<Side>(() => (design.back.length && !design.front.length ? "back" : "front"));
+  const [selectedId, setSelectedId] = useState<string | null>(() => design[side][0]?.id ?? null);
   const [step, setStep] = useState(0);
-  const [zoom, setZoom] = useState(false);
+  const [zoom, setZoom] = useState<Rect | null>(null);
   const [plainSizes, setSizes] = useState<Sizes>(() => (product.sizes.length === 1 ? { [product.sizes[0]!]: 1 } : {}));
-  const [panelOpen, setPanelOpen] = useState<"designs" | "shapes" | null>(() => (design.front.length ? null : "designs"));
+  const [panelOpen, setPanelOpen] = useState<"designs" | "shapes" | null>(() => (design[side].length ? null : "designs"));
   const [names, setNames] = useState<PieceName[] | null>(null);
   const [nameId, setNameId] = useState("");
   const [piece, setPiece] = useState(0);
@@ -80,6 +81,7 @@ function Editor({ product }: { product: Product }) {
   const cart = useStore((s) => s.cart);
 
   const area = product.areas[side]!;
+  const surface = surfaceOf(area);
   const layers = design[side];
   const selected = layers.find((l) => l.id === selectedId);
   const prints = printSizes(design);
@@ -98,6 +100,7 @@ function Editor({ product }: { product: Product }) {
   const { garment, print, unit } = unitPrice(product, options, pieces + inCart, prints);
   const next = nextBreak(product, options, pieces + inCart, prints);
   const short = method.min - pieces - inCart;
+  const tooBig = tooBigFor(method, design);
   const overLimit = pieces + inCart > MAX_DIRECT_QTY;
 
   const show = (d: Design) => {
@@ -177,7 +180,9 @@ function Editor({ product }: { product: Product }) {
     const other = getProduct(slug)!;
     const from = design.front.length ? design.front : design.back;
     if (from.length) {
-      const moved: Design = { front: fitLayers(from, other.areas.front!), back: other.areas.back && design.front.length ? fitLayers(design.back, other.areas.back) : [] };
+      const moved: Design = design.back.length && other.areas.back
+        ? { front: moveLayers(design.front, product.areas.front!, other.areas.front!), back: moveLayers(design.back, product.areas.back!, other.areas.back) }
+        : { front: moveLayers(from, product.areas[design.front.length ? "front" : "back"]!, other.areas.front!), back: [] };
       const before = getState().designs[slug];
       if (before && before.front.length + before.back.length) replaced.set(slug, before);
       else replaced.delete(slug);
@@ -228,10 +233,34 @@ function Editor({ product }: { product: Product }) {
     else if (!selected) setSelectedId(layers.at(-1)?.id ?? null);
     panel.current?.scrollTo({ top: 0 });
   };
+  /** The part to zoom in on: around the selected piece, so a small chest logo is easy to handle, or the whole surface. */
+  const closeUp = (): Rect => {
+    const box = selected && boundsOf(selected);
+    const size = box && Math.max(box.w, box.h, 80) * 2;
+    if (!size || size >= surface.w) return surface;
+    const from = (at: number, start: number, length: number) => Math.max(start, Math.min(start + length - size, at - size / 2));
+    return { x: from(selected.x, surface.x, surface.w), y: from(selected.y, surface.y, surface.h), w: size, h: size };
+  };
   const turnTo = (s: Side) => {
+    setZoom(null);
     setSide(s);
     setSelectedId(design[s].at(-1)?.id ?? null);
   };
+
+  const other: Side = side === "front" ? "back" : "front";
+  /** An empty side can start as a copy of the other one. */
+  const copyOver = !layers.length && design[other].length > 0 && (
+    <button
+      type="button" className="btn btn-quiet w-full"
+      onClick={() => {
+        const copies = moveLayers(design[other], product.areas[other]!, area);
+        setLayers(copies);
+        setSelectedId(copies.at(-1)!.id);
+      }}
+    >
+      <Copy size={18} aria-hidden /> Use the {other} design here too
+    </button>
+  );
 
   /** Pictures that would print badly, with the widest size that is still acceptable. */
   const blurry = (s: Side) =>
@@ -240,6 +269,8 @@ function Editor({ product }: { product: Product }) {
       return file && l.type === "image" && qualityOf(l, file) === "low" ? [{ layer: l, name: file.name, side: s, best: maxWidthAt(file, 120) }] : [];
     });
   const warnings = sidesOf(product).flatMap(blurry);
+  /** Pieces that run into buttons, a zip or a seam. */
+  const crossing = sidesOf(product).flatMap((s) => design[s].flatMap((l) => inTheWay(l, product.areas[s]!).map((z) => ({ layer: l, side: s, zone: z }))));
   const makeSmaller = ({ layer, side: s, best }: (typeof warnings)[number]) =>
     commit({ ...design, [s]: design[s].map((l) => (l.id === layer.id ? keepInside({ ...l, w: best, h: (best * l.h) / l.w }, product.areas[s]!) : l)) });
   const onStage = blurry(side).find((w) => w.layer.id === selectedId) ?? blurry(side)[0];
@@ -259,6 +290,7 @@ function Editor({ product }: { product: Product }) {
 
   const blocked =
     step >= 1 && sides === 0 ? "Add artwork first"
+    : step >= 3 && tooBig ? `Too big for ${inSentence(method.name)}`
     : step >= 3 && pieces === 0 ? (names ? "Add a name first" : product.sizes.length > 1 ? "Choose a size first" : "Choose a quantity first")
     : step >= 3 && short > 0 ? `Add ${short} more pieces`
     : "";
@@ -273,8 +305,8 @@ function Editor({ product }: { product: Product }) {
           {sidesOf(product).length > 1 && (
             <div role="group" aria-label="Side" className="flex rounded-control bg-white p-0.5">
               {sidesOf(product).map((s) => (
-                <button key={s} type="button" aria-pressed={side === s} onClick={() => turnTo(s)} className="min-h-10 rounded-[6px] px-3.5 font-medium aria-pressed:bg-ink aria-pressed:text-white">
-                  {s === "front" ? "Front" : "Back"}
+                <button key={s} type="button" aria-pressed={side === s} onClick={() => turnTo(s)} className="relative min-h-10 rounded-[6px] px-3.5 font-medium aria-pressed:bg-ink aria-pressed:text-white">
+                  {s === "front" ? "Front" : "Back"}{design[s].length > 0 && <><span className="absolute right-1 top-1 size-1.5 rounded-full bg-orange" aria-hidden /><span className="sr-only">, has a design</span></>}
                 </button>
               ))}
             </div>
@@ -283,7 +315,7 @@ function Editor({ product }: { product: Product }) {
           <SaveDesign {...{ product, colour, options, design }} />
           <ToolButton label="Undo" disabled={!past.length} onClick={undo}><Undo2 size={20} aria-hidden /></ToolButton>
           <ToolButton label="Redo" disabled={!future.length} onClick={redo}><Redo2 size={20} aria-hidden /></ToolButton>
-          <ToolButton label={zoom ? "Show whole product" : "Zoom to print area"} onClick={() => setZoom(!zoom)}>
+          <ToolButton label={zoom ? "Show whole product" : "Zoom in on the print"} onClick={() => setZoom(zoom ? null : closeUp())}>
             {zoom ? <ZoomOut size={20} aria-hidden /> : <ZoomIn size={20} aria-hidden />}
           </ToolButton>
         </div>
@@ -359,6 +391,12 @@ function Editor({ product }: { product: Product }) {
               {selected?.type === "shape" && <ShapeTools layer={selected} hex={getColour(product, colour).hex} onChange={change} />}
               {selected?.type === "text" && <TextTools key={selected.id} layer={selected} hex={getColour(product, colour).hex} onChange={change} />}
               {selected?.type === "image" && <ImageTools layer={selected} onChange={change} />}
+              {copyOver}
+              {sidesOf(product).length > 1 && layers.length > 0 && !design[side === "front" ? "back" : "front"].length && (
+                <button type="button" className="btn btn-quiet w-full" onClick={() => turnTo(side === "front" ? "back" : "front")}>
+                  <RefreshCw size={19} aria-hidden /> Print on the {side === "front" ? "back" : "front"} too, from {formatPrice(unitPrice(product, options, Math.max(1, pieces + inCart), ["small"]).print)}
+                </button>
+              )}
               {layers.length > 0 && (
                 <div>
                   <h3 className="font-sans text-base tracking-normal">On the {side}</h3>
@@ -402,8 +440,8 @@ function Editor({ product }: { product: Product }) {
                   {([["Left", -2, 0, ArrowLeft], ["Up", 0, -2, ArrowUp], ["Down", 0, 2, ArrowDown], ["Right", 2, 0, ArrowRight]] as const).map(([label, dx, dy, Icon]) => (
                     <ToolButton key={label} label={`Move ${label.toLowerCase()} 2 mm`} onClick={() => change({ ...selected, x: selected.x + dx, y: selected.y + dy })}><Icon size={20} aria-hidden /></ToolButton>
                   ))}
-                  <ToolButton label="Centre between top and bottom" onClick={() => change({ ...selected, y: area.h / 2 })}><AlignCenterHorizontal size={20} aria-hidden /></ToolButton>
-                  <ToolButton label="Centre between the sides" onClick={() => change({ ...selected, x: area.w / 2 })}><AlignCenterVertical size={20} aria-hidden /></ToolButton>
+                  <ToolButton label="Centre between top and bottom" onClick={() => change({ ...selected, y: surface.y + surface.h / 2 })}><AlignCenterHorizontal size={20} aria-hidden /></ToolButton>
+                  <ToolButton label="Centre between the sides" onClick={() => change({ ...selected, x: surface.x + surface.w / 2 })}><AlignCenterVertical size={20} aria-hidden /></ToolButton>
                   <ToolButton label="Duplicate" onClick={() => insert(keepInside({ ...selected, id: newId(), x: selected.x + area.w * 0.05, y: selected.y + area.h * 0.05 }, area))}><Copy size={19} aria-hidden /></ToolButton>
                 </div>
               </div>
@@ -412,10 +450,15 @@ function Editor({ product }: { product: Product }) {
                   Printed size <span className="font-normal tabular-nums">{(selected.w / 10).toFixed(1)} × {(selected.h / 10).toFixed(1)} cm</span>
                 </label>
                 <input
-                  id="size" type="range" min={Math.min(10, area.w / 8)} max={area.w} step={area.w < 100 ? 0.5 : 1} value={selected.w}
+                  id="size" type="range" min={Math.min(10, area.w / 8)} max={surface.w} step={area.w < 100 ? 0.5 : 1} value={selected.w}
                   onChange={(e) => { const k = Number(e.target.value) / selected.w; live(keepInside({ ...selected, w: selected.w * k, h: selected.h * k }, area)); }}
                   onPointerUp={done} onKeyUp={done} onBlur={done}
                 />
+                {printSizes({ front: layers, back: [] })[0] === "full" && (
+                  <p className="mt-1 text-sm text-quiet">
+                    Bigger than about 30 × 50 cm is a full-size print, {formatPrice(unitPrice(product, options, Math.max(1, pieces + inCart), ["full"]).print - unitPrice(product, options, Math.max(1, pieces + inCart), ["large"]).print)} more on each piece.
+                  </p>
+                )}
                 <label htmlFor="turn" className="mt-4 flex justify-between font-semibold">
                   Rotation <span className="font-normal tabular-nums">{selected.rotation}°</span>
                 </label>
@@ -425,15 +468,18 @@ function Editor({ product }: { product: Product }) {
                   onPointerUp={done} onKeyUp={done} onBlur={done}
                 />
               </div>
+              {crossing.filter((c) => c.layer.id === selected.id).map((c) => (
+                <CrossingNote key={c.zone.name + c.zone.x} {...c} onFix={c.zone.seam ? undefined : () => { const clear = clearPart(area); change(keepInside({ ...selected, ...sitIn(selected, clear) }, area)); }} />
+              ))}
+              {tooBig && <TooBigNote method={method} />}
               {selected.type === "image" && <QualityNote layer={selected} onFix={change} />}
               {method.id === "embroidery" && <StitchNote layer={selected} />}
               {sidesOf(product).length > 1 && (
                 <button
                   type="button" className="btn btn-quiet w-full"
                   onClick={() => {
-                    const other: Side = side === "front" ? "back" : "front";
-                    const target = product.areas[other]!;
-                    const copy = keepInside({ ...selected, id: newId(), x: (selected.x / area.w) * target.w, y: (selected.y / area.h) * target.h }, target);
+                    const target = surfaceOf(product.areas[other]!);
+                    const copy = keepInside({ ...selected, id: newId(), x: target.x + ((selected.x - surface.x) / surface.w) * target.w, y: target.y + ((selected.y - surface.y) / surface.h) * target.h }, product.areas[other]!);
                     commit({ ...design, [other]: [...design[other], copy] });
                     setSide(other);
                     setSelectedId(copy.id);
@@ -447,6 +493,7 @@ function Editor({ product }: { product: Product }) {
             <p className="text-quiet">
               {layers.length ? "Select something on the product to move or resize it." : `Nothing on the ${side} yet.`}{" "}
               {!layers.length && <button type="button" className="font-semibold text-ink underline underline-offset-4" onClick={() => goTo(1)}>Add artwork</button>}
+              {copyOver && <span className="mt-4 block text-ink">{copyOver}</span>}
             </p>
           ))}
 
@@ -537,6 +584,8 @@ function Editor({ product }: { product: Product }) {
                 <div className="flex justify-between gap-4 py-2.5"><dt>Quality and print</dt><dd className="text-right">{describeOptions(product, options)}</dd></div>
               </dl>
               <Mockup product={product} design={{ front: product.areas.front ? named("front") : [], back: product.areas.back ? named("back") : [] }} colour={colour} />
+              {crossing.map((c) => <CrossingNote key={c.layer.id + c.zone.name + c.zone.x} {...c} />)}
+              {tooBig && <TooBigNote method={method} />}
               {warnings.map((w) => (
                 <Note key={w.layer.id} warn title={`${w.name} will look blurry`}>
                   It is too small for its size on the {w.side}. {w.best >= 10 ? `Up to ${(w.best / 10).toFixed(1)} cm wide prints acceptably.` : "Add a larger version of the file."}
@@ -776,6 +825,30 @@ function QualityNote({ layer, onFix }: { layer: ImageLayer; onFix: (l: Layer) =>
 
 /** Letters shorter than this are hard to stitch cleanly. Confirm with the embroiderer. */
 const MIN_STITCH_MM = 8;
+
+/** The same size if it fits in the clear part, moved the shortest way into it. */
+function sitIn(layer: Layer, clear: { x: number; y: number; w: number; h: number }) {
+  const box = boundsOf(layer);
+  const k = Math.min(1, clear.w / box.w, clear.h / box.h);
+  const [w, h] = [(box.w * k) / 2, (box.h * k) / 2];
+  return {
+    w: layer.w * k, h: layer.h * k,
+    x: Math.min(clear.x + clear.w - w, Math.max(clear.x + w, layer.x)), y: Math.min(clear.y + clear.h - h, Math.max(clear.y + h, layer.y)),
+  };
+}
+
+function CrossingNote({ zone, side, onFix }: { zone: PrintZone; side: Side; onFix?: () => void }) {
+  return (
+    <Note warn title={zone.seam ? `This crosses the edge of the ${zone.name}` : `Part of this is over the ${zone.name}`}>
+      {zone.seam ? `The print can show a line where it crosses. Move it fully onto the ${zone.name}, or away from it.` : `That part of the ${side} cannot be printed and will be left out, as you see in the picture.`}
+      {onFix && <button type="button" className="block min-h-11 font-semibold underline underline-offset-4" onClick={onFix}>Move it clear</button>}
+    </Note>
+  );
+}
+
+const TooBigNote = ({ method }: { method: PrintMethod }) => (
+  <Note warn title={`Too big for ${inSentence(method.name)}`}>The largest single print is about 30 × 40 cm. Make it smaller, or choose another method under Product.</Note>
+);
 
 function StitchNote({ layer }: { layer: Layer }) {
   if (layer.type === "image")
