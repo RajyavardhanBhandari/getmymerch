@@ -4,6 +4,16 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+## 0.3.1 (31 December 2026)
+
+### Fixed
+- An uploaded picture no longer comes back on every product at the next visit. It lasts for one visit and has a clear “Remove” button. Pictures left over from earlier previews are taken out of saved designs. The cart is untouched.
+- Logo: “GetMy” and “Merch” no longer overlap, and the divider no longer cuts through the emblem. The words are outlines now, so they look the same on every device.
+- Logo on dark backgrounds: the collar, cup and machine are visible again. Icon: the lower curve is no longer cut off.
+
+### Added
+- A compact logo without the small line of text, used in the header where that line was too small to read.
+
 ## 0.3.0 (31 December 2026)
 
 ### Added
