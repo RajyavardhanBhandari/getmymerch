@@ -1,6 +1,6 @@
 # The shareable preview
 
-A copy of the store on Vercel, for showing people. It opens without signing in, and takes no real orders.
+A copy of the store on Vercel, for showing people: **https://getmymerch.vercel.app**. It opens without signing in, and takes no real orders.
 
 ## What works, and what is pretend
 
@@ -25,6 +25,18 @@ To look at the same build on your computer:
 npm run build:preview
 npx serve out
 ```
+
+## How it is published
+
+The Vercel project is `getmymerch`, in the team `rajyavardhanbhandaris-projects` on the free Hobby plan. It is connected to this repository.
+
+- **The live link** shows the last production deployment. The first was made by hand from `feat/vercel-preview`.
+- **A push to `main` publishes to the live link**, because `main` is the production branch. A push to any other branch only makes a private copy, which asks for a Vercel sign-in.
+- **Commits without `vercel.json` are skipped.** The project's Ignored Build Step is `[ ! -f vercel.json ]`, so a `main` that lacks the preview settings cannot replace the live link. Keep `vercel.json` when merging `feat/vercel-preview`, and `main` then publishes the same preview by itself.
+- **To publish another branch**, open its deployment in Vercel and choose Promote to Production.
+- **To go back**, open an older production deployment in Vercel and choose Instant Rollback.
+
+Supabase pauses a free project that is not used for about a week. That does not affect this link. Restore it in the Supabase dashboard before working on real orders.
 
 ## Turning it into the real store
 

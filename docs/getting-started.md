@@ -40,7 +40,7 @@ npx wrangler deploy
 
 To publish on every push instead, connect the repository in the Cloudflare dashboard under Workers and Pages. Use `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
-The site has **not been published to a public address yet**.
+The real store has **not been published yet**. Only the preview below is public.
 
 To share a preview with pretend payments on Vercel, see [The shareable preview](preview.md).
 
