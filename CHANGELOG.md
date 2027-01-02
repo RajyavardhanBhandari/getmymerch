@@ -4,6 +4,9 @@ Newest first. See [Contributing](CONTRIBUTING.md) for how versions are numbered.
 
 ## Unreleased
 
+### Added
+- A shareable preview on Vercel with pretend payments and sign-in, built with `npm run build:preview`.
+
 ## 0.8.0 (31 December 2026)
 
 ### Added

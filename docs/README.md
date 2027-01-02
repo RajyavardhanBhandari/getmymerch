@@ -3,6 +3,7 @@
 | Read this | To |
 |---|---|
 | [Getting started](getting-started.md) | Run, test, build and publish the site |
+| [The shareable preview](preview.md) | See what the Vercel link does and does not save |
 | [How the site is built](architecture.md) | Find your way around the code and the data |
 | [Products and prices](products-and-prices.md) | Change prices, qualities, colours, sizes, or add a product |
 | [Design studio](design-studio.md) | Understand and extend the customisation tool |

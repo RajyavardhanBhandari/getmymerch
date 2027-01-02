@@ -34,3 +34,4 @@ Newest last. Add an entry when a choice would puzzle someone later.
 | 28 | Dec 2026 | Keep the usual print area as the place positions are measured from, and add the whole surface around it | Every saved design and order stays exactly where it was |
 | 29 | Dec 2026 | Leave buttons, collars and zips out of the print, and only warn about pockets and folds | The first cannot be printed at all. The second can, but may show a line |
 | 30 | Dec 2026 | Add up prints that are far apart, instead of one box around everything | Two small logos should not cost as much as one giant print |
+| 31 | Jan 2027 | Share a preview on Vercel where everything is pretend and stays in the browser | People can try the whole store before Razorpay, email and real prices exist, and no keys or personal details are at risk |

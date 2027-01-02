@@ -11,6 +11,7 @@
     "dev": "next dev",
     "prebuild": "npm run assets",
     "build": "next build",
+    "build:preview": "node scripts/build-preview.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'tests/*.test.ts'"

@@ -42,6 +42,8 @@ To publish on every push instead, connect the repository in the Cloudflare dashb
 
 The site has **not been published to a public address yet**.
 
+To share a preview with pretend payments on Vercel, see [The shareable preview](preview.md).
+
 ## Before taking real orders
 
 - Replace the placeholder prices, fabric details and size charts. See [Products and prices](products-and-prices.md).
